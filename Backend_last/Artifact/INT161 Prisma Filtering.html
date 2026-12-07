@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INT161 Prisma Filtering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exam-focused study notebook for first-year backend students; Thai prose, English keywords.
+   IDEA: a lab manual page from a backend course: request flows, relation cards, code listings with margin notes.
+   PICTURE: each Part carries its own working figure: tables of real rows, sequence lanes, token strips.
+   COLOUR and TYPE: deep indigo header band, coral accent, semantic red/green/yellow cells; Bai Jamjuree + IBM Plex Sans Thai + Plex Mono.
+   LAYOUT: single 1080px column, sticky section row above 900px, tables scroll inside their own cards. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#13111a);--ink:light-dark(#1c1a24,#ebe9f3);--mute:light-dark(#5e5a6e,#aaa6bb);
+--line:light-dark(#e4e1ec,#302c3e);--panel:light-dark(#f5f3fa,#1c1a26);--pri:light-dark(#3a2a8c,#b2a6ff);
+--band:#271b66;--acc:light-dark(#d9431f,#ff8466);--code:#1d1a2b;--codeink:#e9e6f5;
+--bad:light-dark(#fde2de,#4b1f1b);--badink:light-dark(#a8231a,#ffb3a8);--ok:light-dark(#dcf2e2,#173822);--okink:light-dark(#1b6a35,#93dcaa);
+--fill:light-dark(#fff1bd,#4a3c0e);--rep:light-dark(#e7e2ff,#2e2656)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 "IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Bai Jamjuree","IBM Plex Sans Thai",sans-serif;line-height:1.2;text-wrap:balance;margin:0}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+code{font-size:.9em;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 .3em;overflow-wrap:anywhere}
+a{color:var(--pri)}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* hero */
+.hero{background:var(--band);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) 26px}
+.hero .in{max-width:1080px;margin:auto;display:grid;gap:14px}
+.hero .crumb{font-size:14px;opacity:.8}
+.hero h1{font-size:clamp(32px,5.4vw,50px);font-weight:700}
+.hero p{margin:0;max-width:62ch;opacity:.92}
+.hero .chips{display:flex;flex-wrap:wrap;gap:8px}
+.hero .chips span{border:1px solid #ffffff55;border-radius:99px;padding:2px 12px;font-size:14px}
+.hero .chips .hot{background:#ff8466;border-color:#ff8466;color:#2a0e05;font-weight:600}
+.exam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:6px}
+.exam div{background:#ffffff14;border:1px solid #ffffff2e;border-radius:10px;padding:10px 14px;font-size:14.5px;line-height:1.5}
+.exam b{display:block;font-family:"Bai Jamjuree",sans-serif;font-size:15.5px;color:#ffd2c5}
+.set{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
+.set a{color:#fff;background:#ffffff1f;border-radius:8px;padding:4px 10px;text-decoration:none}
+.set a.on{background:#fff;color:var(--band);font-weight:600}
+/* toc */
+.toc{background:var(--panel);border-bottom:1px solid var(--line)}
+.toc .scroll{max-width:1080px;margin:auto;display:flex;gap:6px;padding:10px max(5vw,16px);overflow-x:auto;white-space:nowrap}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.toc a b{color:var(--acc);margin-right:4px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+main{max-width:1080px;margin:auto;padding:0 max(5vw,16px) 40px}
+section.part{padding-top:44px}
+.ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
+.ph .tag{font-family:"Bai Jamjuree",sans-serif;color:var(--acc);font-weight:700;font-size:15px}
+.ph h2{font-size:clamp(25px,3.4vw,32px)}
+.src{font:13px "IBM Plex Mono",monospace;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 7px;white-space:nowrap}
+h3{font-size:21px;margin:30px 0 8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+h4{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}ul,ol{margin:8px 0;padding-inline-start:1.4em}li{margin:3px 0}
+strong{color:var(--pri)}
+.lead{font-size:17.5px}
+/* quote */
+.q{border-left:4px solid var(--pri);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0}
+.q .en{font:14.5px/1.6 "IBM Plex Mono",monospace;color:var(--ink)}
+.q .th{margin-top:6px;color:var(--mute);font-size:15.5px}
+.extra{border:2px dashed var(--pri);border-radius:12px;padding:12px 16px;margin:16px 0;position:relative}
+.extra>.lb,.fix>.lb{display:inline-block;font:600 13px "Bai Jamjuree",sans-serif;border-radius:6px;padding:1px 9px;margin-bottom:4px}
+.extra>.lb{background:var(--pri);color:var(--bg)}
+.fix{border:1px solid var(--badink);background:var(--bad);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:15.5px}
+.fix>.lb{background:var(--badink);color:var(--bg)}
+.note{font-size:14.5px;color:var(--mute);margin:6px 2px 0}
+.note::before{content:"↳ ";color:var(--acc)}
+/* relation card */
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0;background:var(--bg)}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.card-h .t{font:600 15.5px "IBM Plex Mono",monospace}
+.card-h .d{font-size:13.5px;color:var(--mute)}
+.card-h .sm{font-size:12.5px;color:var(--acc);font-weight:600}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel);white-space:nowrap}
+table.rel td{font-family:"IBM Plex Mono",monospace;font-size:13.5px;white-space:nowrap}
+table.rel td.n{text-align:right}
+.chip{display:inline-block;font:600 10.5px "IBM Plex Mono",monospace;border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:2px;background:var(--line);color:var(--mute)}
+.chip.pk{background:#f5b700;color:#2b1d00}.chip.fk{background:#5b8def;color:#fff}.chip.uk{background:#9a6bd8;color:#fff}.chip.nn{background:#6b7280;color:#fff}.chip.op{background:transparent;border:1px solid var(--mute)}
+td.null{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px);color:var(--mute);font-style:italic}
+tr.bad td,td.bad{background:var(--bad);color:var(--badink)}
+tr.ok td,td.ok{background:var(--ok);color:var(--okink)}
+td.fill{background:var(--fill)}
+tr.del td{text-decoration:line-through;opacity:.55}
+tr.rep td:first-child{box-shadow:inset 4px 0 var(--pri)}
+tr.dim td{opacity:.45}
+td.skp{opacity:.5;text-decoration:line-through}
+td.mk{text-align:center;font-weight:700}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.pair>.arw{font:700 26px "Bai Jamjuree";color:var(--acc);text-align:center}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.pair>.arw{transform:rotate(90deg)}}
+/* code */
+.codebox{margin:14px 0;border-radius:12px;overflow:hidden;background:var(--code);color:var(--codeink)}
+.codebox .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 14px;background:#ffffff10;font:13px "IBM Plex Mono",monospace;color:#bdb8d6}
+.codebox button{font:13px "IBM Plex Sans Thai";background:#ffffff1c;color:#fff;border:0;border-radius:6px;padding:6px 12px;min-height:34px;cursor:pointer}
+.codebox button:focus-visible{outline:2px solid #ff8466}
+.codebox pre{margin:0;padding:12px 16px 14px;font-size:13.5px;line-height:1.6;overflow-x:auto}
+.codebox .c{color:#8f89ad;font-style:italic}.codebox .hl{background:#ff846633;border-radius:3px}
+/* tables of text */
+.cmp td{font-size:14.5px}.cmp td:first-child{font-weight:600}
+.cmp .mono,.cmp code{font-size:13px}
+/* flow & steps */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.flow .b{border:1.5px solid var(--pri);border-radius:9px;padding:6px 12px;background:var(--bg);font-size:14.5px;line-height:1.35}
+.flow .b small{display:block;color:var(--mute);font-size:12.5px}
+.flow .b.hot{background:var(--pri);color:var(--bg)}.flow .b.hot small{color:inherit;opacity:.8}
+.flow .b.red{border-color:var(--badink);background:var(--bad);color:var(--badink)}
+.flow .a{color:var(--acc);font-weight:700}
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:0}
+.steps>li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--bg);font:700 15px "Bai Jamjuree"}
+.steps>li b{display:block}
+/* sequence */
+.seq{position:relative;display:grid;border:1px solid var(--line);border-radius:12px;padding:12px 6px 14px;margin:14px 0;row-gap:4px;background:var(--bg)}
+.seq .life{position:absolute;top:14px;bottom:14px;width:0;border-left:1.5px dashed var(--line)}
+.seq .act{position:relative;z-index:1;margin:0 4px 10px;text-align:center;font:600 13px/1.25 "Bai Jamjuree";background:var(--panel);border:1.5px solid var(--pri);border-radius:8px;padding:7px 4px}
+.seq .msg{position:relative;z-index:1;padding:6px 0 12px}
+.seq .msg .ln{position:absolute;bottom:5px;height:0;border-top:2px solid var(--ink)}
+.seq .msg.dash .ln{border-top-style:dashed;border-color:var(--mute)}
+.seq .msg .ln::after{content:"";position:absolute;top:-7px;border:6px solid transparent}
+.seq .msg.r .ln::after{right:-2px;border-left:9px solid var(--ink)}
+.seq .msg.l .ln::after{left:-2px;border-right:9px solid var(--ink)}
+.seq .msg.dash.r .ln::after{border-left-color:var(--mute)}.seq .msg.dash.l .ln::after{border-right-color:var(--mute)}
+.seq .msg .lab{display:block;position:relative;text-align:center;font-size:13px;line-height:1.3;padding:0 6px;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.seq .msg .lab i{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#fff;font:700 11px "Bai Jamjuree";margin-right:4px;padding:0 4px;text-shadow:none}
+.seq .nt{position:relative;z-index:1;margin:4px 2px;border:1.5px solid var(--okink);background:var(--ok);color:var(--okink);border-radius:8px;font-size:12.5px;line-height:1.35;padding:5px 7px;text-align:center}
+@media(max-width:600px){.seq .act{font-size:11px;padding:6px 2px}.seq .msg .lab{font-size:11.5px}}
+/* misc */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--bg)}
+.box h4{margin-top:0}
+.layers{display:grid;gap:8px;margin:14px 0}
+.layers .L{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px}
+.layers .L.hot{border-color:var(--acc);background:var(--panel)}
+.layers .L b{font-family:"Bai Jamjuree"}.layers .L span{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.layers .L{grid-template-columns:minmax(0,1fr)}}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.term{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--panel)}
+.term b{display:block;font:600 14.5px "IBM Plex Mono",monospace;color:var(--pri)}.term span{font-size:14px;color:var(--mute)}
+.must li{margin:6px 0}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:20px max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+footer .in{max-width:1080px;margin:auto}
+@media(max-width:600px){body{font-size:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-weight:600;color:var(--mute)}.stack td:empty{display:none}}
+</style></head><body>
+<header class="hero"><div class="in">
+<div class="set">ชุดติว INT161: <a class="" href="https://claude.ai/artifact/JES8K8T5RXbHUUwRmtu2zL">08 · Prisma ORM</a><a class="on" href="https://claude.ai/artifact/Q5tRGQQP3cNCdco8NYWhNi">13 · Filtering & Pagination</a><a class="" href="https://claude.ai/artifact/RjDShe8wLdPM2HbKohyLXe">10 · JWT Auth</a><a class="" href="https://claude.ai/artifact/CDB1S1BpMxWsh6nHV5H8Zd">11 · Input Validation</a></div>
+<div class="crumb">INT161 Basic Backend Development · บทที่ 13</div>
+<h1>Prisma: Filtering, Pagination & Relations</h1>
+<p>ติวจากสไลด์ "Filtering and Sorting" ครบ 15 สไลด์: CRUD ทุกเมธอด, where + operator, AND/OR/NOT, offset/cursor pagination, include กับ select</p>
+<div class="chips"><span class="">15 สไลด์</span><span class="hot">ออกทั้ง MCQ + ปฏิบัติ</span><span class="">Prisma</span></div>
+<div class="exam">
+<div><b>MCQ · 55 ข้อ / 60 นาที</b>เฉลี่ย ≈ 65 วินาทีต่อข้อ · Close book · ข้อไหนคิดเกิน 1 นาทีให้ข้ามก่อน แล้วเหลือ ~10 นาทีกลับมาทวน <i style="opacity:.75">(ส่วนเสริม: วิธีแบ่งเวลา)</i></div>
+<div><b>ภาคปฏิบัติ</b>Prisma (Pagination, Filtering, Relations) + Input Validation + Exception Handler · ได้ Project Template ที่มี Express, MySQL2 + Adapter, Prisma, Zod</div>
+<div><b>หน้านี้ออกสอบส่วนไหน</b>หัวข้อหลักของทั้ง MCQ และภาคปฏิบัติ (Pagination, Filtering, Relations)</div>
+</div></div></header>
+<nav class="toc"><div class="scroll"><a href="#a"><b>A</b>CRUD summary</a><a href="#b"><b>B</b>Querying</a><a href="#c"><b>C</b>Pagination</a><a href="#d"><b>D</b>where &amp; operators</a><a href="#e"><b>E</b>AND/OR/NOT</a><a href="#f"><b>F</b>include &amp; select</a><a href="#g"><b>G</b>Takeaways</a><a href="#h"><b>H</b>Practice</a><a href="#sum"><b>★</b>สรุป</a></div></nav>
+<main><section class="part" id="a"><div class="ph"><span class="tag">Part A</span><h2>Prisma CRUD summary</h2><span class="src">slide 1–5</span></div><p class="lead">บทนี้ต่อยอดจาก CRUD พื้นฐาน: ทบทวนเมธอดทั้งหมดของ Prisma Client แล้วเรียนการ <strong>query ข้อมูลให้ตรงใจ</strong> ได้แก่ กรองด้วย <code>where</code>, แบ่งหน้าด้วย <code>skip</code>/<code>take</code>, เรียงด้วย <code>orderBy</code>, โหลดตารางที่สัมพันธ์กันด้วย <code>include</code> และเลือก field ด้วย <code>select</code> ทั้งหมดนี้ออกทั้ง MCQ และ <strong>ภาคปฏิบัติ</strong></p><h3>Create<span class="src">slide 2</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Method</th><th>Description</th><th>Example</th></tr></thead><tbody><tr class=""><td><code>create()</code></td><td>Creates a single record.</td><td><code>await prisma.user.create({ data: {name: 'Alice', email: 'alice@prisma.io'} });</code></td></tr><tr class=""><td><code>createMany()</code></td><td>Creates multiple records in one transaction.</td><td><code>await prisma.user.createMany({ data: [ {name: 'Bob', email: 'bob@prisma.io'}, {name: 'Charlie', email: 'charlie@prisma.io'} ], skipDuplicates: true });</code><br>// Ignores duplicates if any, instead of failing.</td></tr></tbody></table></div></div><div class="pair"><div><div class="card"><div class="card-h"><span class="t">input ของ createMany</span><span class="d">ตัวอย่างสมมติ · ส่ง 3 แถว</span></div><div class="tw"><table class="rel"><thead><tr><th>name</th><th>email</th></tr></thead><tbody><tr class=""><td class="">Bob</td><td class="">bob@prisma.io</td></tr><tr class=""><td class="">Charlie</td><td class="">charlie@prisma.io</td></tr><tr class="bad"><td class="">Alice</td><td class="">alice@prisma.io</td></tr></tbody></table></div></div></div><div class="arw">→</div><div><div class="card"><div class="card-h"><span class="t">user หลังรัน</span><span class="d">skipDuplicates: true</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="">Alice</td><td class="">alice@prisma.io</td><td class="">ADMIN</td></tr><tr class="ok"><td class=" n">2</td><td class="">Bob</td><td class="">bob@prisma.io</td><td class="">USER</td></tr><tr class="ok"><td class=" n">3</td><td class="">Charlie</td><td class="">charlie@prisma.io</td><td class="">USER</td></tr></tbody></table></div></div></div></div><p class="note">แถวแดงมี email ซ้ำกับ Alice ที่มีอยู่แล้ว (email เป็น unique) · <code>skipDuplicates: true</code> ทำให้ <strong>ข้ามแถวนั้น</strong> แทนที่ทั้งคำสั่งจะ fail · ข้อมูลตารางเป็นตัวอย่างสมมติ (role ใส่ default USER)</p><h3>Read<span class="src">slide 3</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Method</th><th>Description</th><th>Example</th></tr></thead><tbody><tr class=""><td><code>findUnique()</code></td><td>Fetches a single, unique record by a unique identifier, like id or email.</td><td><code>await prisma.user.findUnique({ where: { id: 1 } });</code></td></tr><tr class=""><td><code>findFirst()</code></td><td>Fetches the first record matching the search criteria.</td><td><code>await prisma.user.findFirst({ where: { name: 'Alice' } });</code></td></tr><tr class="ok"><td><code>findMany()</code></td><td>Fetches all records matching the search criteria.</td><td>// Find all users<br><code>await prisma.user.findMany();</code><br>// Find users with a specific name<br><code>await prisma.user.findMany({ where: { name: 'Alice' } });</code></td></tr></tbody></table></div></div><p class="note">สไลด์ทำแถว <code>findMany()</code> เป็นสีส้มแดงเพื่อเน้น เพราะเป็นตัวที่ใช้กับ filter/pagination ทั้งบท</p><div class="card"><div class="card-h"><span class="t">ผลของแต่ละคำสั่งบนตาราง user</span><span class="d">ตัวอย่างสมมติ · ● = แถวที่ถูกคืนมา</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th><th>findUnique id:1</th><th>findFirst name:&#x27;Alice&#x27;</th><th>findMany name:&#x27;Alice&#x27;</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="">Alice</td><td class="">alice@prisma.io</td><td class="">ADMIN</td><td class="mk ok">●</td><td class="mk ok">●</td><td class="mk ok">●</td></tr><tr class=""><td class=" n">2</td><td class="">Bob</td><td class="">bob@prisma.io</td><td class="">USER</td><td class=""></td><td class=""></td><td class=""></td></tr><tr class=""><td class=" n">4</td><td class="">Alice</td><td class="">alice@example.com</td><td class="">EDITOR</td><td class=""></td><td class="mk">—</td><td class="mk ok">●</td></tr></tbody></table></div></div><p class="note">มี Alice 2 คน: <code>findFirst</code> คืนแค่คนแรก (object เดียว) ส่วน <code>findMany</code> คืนทั้งคู่ (array) · <code>findUnique</code> ใช้ได้กับ field ที่ unique เท่านั้น (id, email) ใช้ name ไม่ได้</p><h3>Update<span class="src">slide 4</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Method</th><th>Description</th><th>Example</th></tr></thead><tbody><tr class=""><td><code>update()</code></td><td>Updates a single, unique record.</td><td><code>await prisma.user.update({ where: { id: 1 }, data: { name: 'Alice Updated' } });</code></td></tr><tr class=""><td><code>updateMany()</code></td><td>Updates multiple records matching a search criteria.</td><td><code>await prisma.user.updateMany({ where: { name: 'Alice' }, data: { name: 'Alice Renamed' } });</code></td></tr><tr class=""><td><code>upsert()</code></td><td>Upsert (Update or Insert) creates a record if it doesn't exist, and updates it if it does.</td><td><code>await prisma.user.upsert({ where: { email: 'test@prisma.io' }, update: { name: 'Tester' }, create: { name: 'Tester', email: 'test@prisma.io' } });</code></td></tr></tbody></table></div></div><div class="grid2"><div class="card"><div class="card-h"><span class="t">update where id:1</span><span class="d">ตัวอย่างสมมติ</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="fill">Alice Updated</td><td class="">alice@prisma.io</td><td class="">ADMIN</td></tr><tr class=""><td class=" n">4</td><td class="">Alice</td><td class="">alice@example.com</td><td class="">EDITOR</td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">updateMany where name:&#x27;Alice&#x27;</span><span class="d">ตัวอย่างสมมติ (เริ่มจากตารางเดิม)</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="fill">Alice Renamed</td><td class="">alice@prisma.io</td><td class="">ADMIN</td></tr><tr class=""><td class=" n">4</td><td class="fill">Alice Renamed</td><td class="">alice@example.com</td><td class="">EDITOR</td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">upsert กรณีที่ 1: ยังไม่มี test@prisma.io</span><span class="d">ทำส่วน create</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="">Alice</td><td class="">alice@prisma.io</td><td class="">ADMIN</td></tr><tr class="ok"><td class=" n">5</td><td class="">Tester</td><td class="">test@prisma.io</td><td class="">USER</td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">upsert กรณีที่ 2: มีอยู่แล้ว (name เดิม Test)</span><span class="d">ทำส่วน update</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="">Alice</td><td class="">alice@prisma.io</td><td class="">ADMIN</td></tr><tr class=""><td class=" n">5</td><td class="fill">Tester</td><td class="">test@prisma.io</td><td class="">USER</td></tr></tbody></table></div></div></div><p class="note">เหลือง = ค่าที่ถูกแก้, เขียว = แถวใหม่ · upsert ใช้ <code>where</code> หาก่อน เจอ → <code>update</code>, ไม่เจอ → <code>create</code></p><h3>Delete<span class="src">slide 5</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Method</th><th>Description</th><th>Example</th></tr></thead><tbody><tr class=""><td><code>delete()</code></td><td>Deletes a single, unique record.</td><td><code>await prisma.user.delete({ where: { id: 1 } });</code></td></tr><tr class=""><td><code>deleteMany()</code></td><td>Deletes multiple records that match a search criteria.</td><td><code>await prisma.user.deleteMany({ where: { name: { contains: 'Test' } } });</code></td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">deleteMany where name contains &#x27;Test&#x27;</span><span class="d">ตัวอย่างสมมติ · ขีดฆ่า = ถูกลบ</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="">Alice</td><td class="">alice@prisma.io</td><td class="">ADMIN</td></tr><tr class="del"><td class=" n">6</td><td class="">Test User</td><td class="">tu@prisma.io</td><td class="">USER</td></tr><tr class="del"><td class=" n">7</td><td class="">MyTest</td><td class="">mt@prisma.io</td><td class="">USER</td></tr><tr class=""><td class=" n">8</td><td class="">Tess</td><td class="">tess@prisma.io</td><td class="">USER</td></tr></tbody></table></div></div><p class="note"><code>contains</code> คือมีคำนั้นอยู่ส่วนไหนก็ได้ของ string: "Test User" และ "MyTest" ถูกลบ, "Tess" ไม่ถูกลบ</p><div class="extra"><span class="lb">ส่วนเสริม · ตารางจำ</span><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>กลุ่ม</th><th>ตัวเดี่ยว (unique)</th><th>หลายแถว</th><th>คืนค่าอะไร</th></tr></thead><tbody><tr class=""><td>Create</td><td>create</td><td>createMany</td><td>create → object ที่สร้าง · createMany → <code>{ count }</code></td></tr><tr class=""><td>Read</td><td>findUnique</td><td>findFirst / findMany</td><td>findUnique/findFirst → object หรือ <code>null</code> · findMany → array (อาจว่าง <code>[]</code>)</td></tr><tr class=""><td>Update</td><td>update</td><td>updateMany</td><td>update → object · updateMany → <code>{ count }</code></td></tr><tr class=""><td>Delete</td><td>delete</td><td>deleteMany</td><td>delete → object ที่ถูกลบ · deleteMany → <code>{ count }</code></td></tr></tbody></table></div></div><p>จุดหลอกในข้อสอบ: <code>update</code>/<code>delete</code> ต้องใช้ <code>where</code> ที่เป็น unique field และถ้าหาไม่เจอจะ throw (รหัส <code>P2025</code>) ส่วน <code>updateMany</code>/<code>deleteMany</code> ไม่เจอก็แค่ได้ <code>{ count: 0 }</code></p></div></section><section class="part" id="b"><div class="ph"><span class="tag">Part B</span><h2>Prisma ORM – Querying Data</h2><span class="src">slide 6</span></div><p>หัวข้อใหญ่ของบทคือ <strong>Filtering, Pagination, and Relations</strong> แต่ละเรื่องคือ "option" ที่ใส่ใน object ของ <code>findMany()</code></p><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>หัวข้อในสไลด์</th><th>option ที่ใช้</th><th>ไปที่</th></tr></thead><tbody><tr class=""><td>Filter records with where</td><td><code>where</code></td><td><a href="#d">Part D</a>, <a href="#e">E</a></td></tr><tr class=""><td>Paginate query results</td><td><code>skip</code> + <code>take</code> (และ <code>cursor</code>)</td><td><a href="#c">Part C</a></td></tr><tr class=""><td>Load relations with include</td><td><code>include</code></td><td><a href="#f">Part F</a></td></tr><tr class=""><td>Choose fields with select</td><td><code>select</code></td><td><a href="#f">Part F</a></td></tr></tbody></table></div></div><div class="codebox"><div class="bar"><span>ภาพรวม option (ส่วนเสริม)</span><button type="button">Copy</button></div><pre><code>prisma.products.findMany({
+  where:   { ... },        <span class="c">// กรอง</span>
+  orderBy: { id: &#x27;asc&#x27; },  <span class="c">// เรียง</span>
+  skip: 20, take: 10,      <span class="c">// แบ่งหน้า</span>
+  select:  { ... }         <span class="c">// หรือ include: { ... }</span>
+})</code></pre></div></section><section class="part" id="c"><div class="ph"><span class="tag">Part C</span><h2>Prisma Pagination</h2><span class="src">slide 7–8</span></div><div class="q"><div class="en">Prisma Client supports both offset pagination and cursor-based pagination.</div><div class="th">Prisma รองรับการแบ่งหน้า 2 แบบ: <strong>offset pagination</strong> และ <strong>cursor-based pagination</strong></div></div><div class="q"><div class="en">Offset pagination uses skip and take to skip a certain number of results and select a limited range.</div><div class="th"><strong>Offset</strong> ใช้ <code>skip</code> (ข้ามกี่แถว) และ <code>take</code> (เอากี่แถว)</div></div><div class="codebox"><div class="bar"><span>slide 7 · skips the first 3 Customer records and returns records 4 - 7</span><button type="button">Copy</button></div><pre><code>const results = await prisma.customer.findMany({
+  skip: 3,
+  take: 4,
+})</code></pre></div><div class="card"><div class="card-h"><span class="t">customer · skip: 3, take: 4</span><span class="d">จากภาพในสไลด์ 7 · ขีดฆ่า = ถูกข้าม, เขียว = ถูกเลือก</span></div><div class="tw"><table class="rel"><thead><tr><th>ลำดับที่</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody><tr class=""><td class="">id</td><td class="skp n">1</td><td class="skp n">2</td><td class="skp n">5</td><td class="ok n">9</td><td class="ok n">17</td><td class="ok n">19</td><td class="ok n">27</td><td class=" n">29</td><td class=" n">32</td><td class=" n">45</td></tr></tbody></table></div></div><p class="note">ข้าม 3 แถวแรก (id 1, 2, 5) แล้วเอา 4 แถว (id 9, 17, 19, 27) = <strong>records 4–7</strong> · สังเกตว่า id ไม่ต่อเนื่องได้ skip นับ "จำนวนแถว" ไม่ใช่ค่า id</p><h3>Offset pagination Example: สูตร skip<span class="src">slide 8</span></h3><div class="codebox"><div class="bar"><span>slide 8</span><button type="button">Copy</button></div><pre><code>const data = await prisma.customer.findMany({
+     skip: <span class="hl">(page - 1) * limit</span>,
+     take: limit
+},</code></pre></div><div class="card"><div class="card-h"><span class="t">page → skip / take</span><span class="d">ข้อมูลจากสไลด์ 8 (limit = pageSize = 10)</span></div><div class="tw"><table class="rel"><thead><tr><th>page</th><th>pageSize (limit)</th><th>skip</th><th>take (ตามสไลด์)</th><th>take จริงที่ส่งให้ Prisma</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class=" n">10</td><td class=" n">0</td><td class="">1-10</td><td class=" n">10</td></tr><tr class=""><td class=" n">2</td><td class=" n">10</td><td class=" n">10</td><td class="">11-20</td><td class=" n">10</td></tr><tr class=""><td class=" n">3</td><td class=" n">10</td><td class=" n">20</td><td class="">21-30</td><td class=" n">10</td></tr><tr class=""><td class=" n">9</td><td class=" n">10</td><td class=" n">80</td><td class="">81-90</td><td class=" n">10</td></tr></tbody></table></div></div><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>คอลัมน์ <strong>take</strong> ในสไลด์ใส่ค่า "1-10", "11-20" … ซึ่งจริง ๆ คือ <strong>ช่วงลำดับแถวที่ได้</strong> ค่า <code>take</code> ที่ส่งให้ Prisma คือ <code>10</code> ทุกหน้า (= limit) และโค้ดในสไลด์ปิดท้ายด้วย <code>},</code> ที่ถูกคือ <code>})</code></div></div><div class="extra"><span class="lb">ส่วนเสริม · ฝึกคิดเลขเร็ว</span><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>โจทย์</th><th>คำตอบ</th></tr></thead><tbody><tr class=""><td>page = 5, limit = 20 → skip เท่าไร ได้แถวที่เท่าไร</td><td>skip = (5−1)×20 = <strong>80</strong> → แถว 81–100</td></tr><tr class=""><td>skip: 30, take: 15 → ได้แถวที่</td><td>31–45</td></tr><tr class=""><td>มี 95 แถว limit 10 → มีกี่หน้า</td><td><code>Math.ceil(95/10)</code> = <strong>10</strong> หน้า (หน้า 10 มี 5 แถว)</td></tr><tr class=""><td>page = 0 จะเกิดอะไร</td><td>skip = −10 → Prisma error · จึงต้อง validate <code>page ≥ 1</code> (บท Validation ใช้ <code>.min(1)</code>)</td></tr></tbody></table></div></div></div><h3>Cursor pagination<span class="src">slide 13 (Key Takeaways)</span></h3><p>สไลด์พูดถึงแค่ในสรุปว่า <code>cursor + take</code> ใช้ทำ cursor pagination จึงอธิบายเพิ่มในกล่องด้านล่าง</p><div class="extra"><span class="lb">ส่วนเสริม</span><p>แทนที่จะบอกว่า "ข้ามกี่แถว" cursor บอกว่า "เริ่มต่อจากแถวไหน" (มักใช้ id ของแถวสุดท้ายในหน้าก่อน) เหมาะกับข้อมูลเยอะหรือ infinite scroll</p><div class="codebox"><div class="bar"><span>cursor pagination (ส่วนเสริม)</span><button type="button">Copy</button></div><pre><code>const page2 = await prisma.customer.findMany({
+  take: 4,
+  skip: 1,               <span class="c">// ข้ามตัว cursor</span>
+  cursor: { id: 9 },     <span class="c">// id สุดท้ายของหน้าที่แล้ว</span>
+  orderBy: { id: &#x27;asc&#x27; },
+})</code></pre></div><div class="card"><div class="card-h"><span class="t">cursor: { id: 9 }, skip: 1, take: 4</span><span class="d">ส่วนเสริม · ใช้ id ชุดเดียวกัน</span></div><div class="tw"><table class="rel"><thead><tr><th>ลำดับที่</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody><tr class=""><td class="">id</td><td class=" n">1</td><td class=" n">2</td><td class=" n">5</td><td class="fill n">9</td><td class="ok n">17</td><td class="ok n">19</td><td class="ok n">27</td><td class="ok n">29</td><td class=" n">32</td><td class=" n">45</td></tr></tbody></table></div></div><p class="note">เหลือง = ตำแหน่ง cursor (id 9) · <code>skip: 1</code> ข้ามตัว cursor เอง → ได้ id 17, 19, 27, 29 (หน้าถัดไปต่อจาก 9)</p></div></section><section class="part" id="d"><div class="ph"><span class="tag">Part D</span><h2>Filtering with where & Common Filter Operators</h2><span class="src">slide 9–10</span></div><div class="q"><div class="en">Use where to return only records that match your conditions.</div><div class="th">ใช้ <code>where</code> เพื่อคืนเฉพาะแถวที่ตรงเงื่อนไข</div></div><div class="codebox"><div class="bar"><span>slide 9 · Result: Only users with the ADMIN role.</span><button type="button">Copy</button></div><pre><code>const users = await prisma.user.findMany(
+   {
+     where: {
+       role: &quot;ADMIN&quot;
+     }
+   }
+);</code></pre></div><div class="card"><div class="card-h"><span class="t">user · where role = &quot;ADMIN&quot;</span><span class="d">ตัวอย่างสมมติ · เขียว = ถูกคืน</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>email<span class="chip uk">UK</span></th><th>role</th></tr></thead><tbody><tr class="ok"><td class=" n">1</td><td class="">Alice</td><td class="">alice@prisma.io</td><td class="">ADMIN</td></tr><tr class="dim"><td class=" n">2</td><td class="">Bob</td><td class="">bob@prisma.io</td><td class="">USER</td></tr><tr class="dim"><td class=" n">3</td><td class="">Charlie</td><td class="">charlie@prisma.io</td><td class="">EDITOR</td></tr><tr class="ok"><td class=" n">9</td><td class="">Dana</td><td class="">dana@example.com</td><td class="">ADMIN</td></tr></tbody></table></div></div><h3>Common Filter Operators<span class="src">slide 10</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Operator</th><th>ความหมาย (ตามสไลด์)</th><th>ตัวอย่าง where (ส่วนเสริม)</th></tr></thead><tbody><tr class=""><td><code>equals</code></td><td>Matches an exact value</td><td><code>role: { equals: "ADMIN" }</code> (เหมือน <code>role: "ADMIN"</code>)</td></tr><tr class=""><td><code>contains</code></td><td>Matches part of a string</td><td><code>name: { contains: "phone" }</code></td></tr><tr class=""><td><code>startsWith</code></td><td>Matches the beginning of a string</td><td><code>sku: { startsWith: "SAM" }</code></td></tr><tr class=""><td><code>endsWith</code></td><td>Matches the end of a string</td><td><code>email: { endsWith: "@example.com" }</code></td></tr><tr class=""><td><code>gt</code> / <code>gte</code></td><td>Greater than / greater than or equal to</td><td><code>price: { gt: 100 }</code></td></tr><tr class=""><td><code>lt</code> / <code>lte</code></td><td>Less than / less than or equal to</td><td><code>price: { lte: 500 }</code></td></tr><tr class=""><td><code>in</code></td><td>Matches any value in a list</td><td><code>role: { in: ["ADMIN", "EDITOR"] }</code></td></tr><tr class=""><td><code>notIn</code></td><td>ตรงข้ามกับ in (มีในภาพโค้ดของสไลด์)</td><td><code>id: { notIn: [1, 2, 3] }</code></td></tr></tbody></table></div></div><div class="grid2"><div class="codebox"><div class="bar"><span>slide 10 · Example</span><button type="button">Copy</button></div><pre><code>const products =
+await prisma.product.findMany({
+    where: {
+      price: { gte: 100, lte: 500 },
+      name: { contains: &quot;phone&quot; }
+    }
+});</code></pre></div><div class="codebox"><div class="bar"><span>slide 10 · notIn</span><button type="button">Copy</button></div><pre><code>const users = await prisma.user.findMany({
+  where: {
+    id: {
+      notIn: [1, 2, 3]
+    }
+  }
+});</code></pre></div></div><div class="card"><div class="card-h"><span class="t">product · ตรวจทีละเงื่อนไข</span><span class="d">ตัวอย่างสมมติ · แดง = เงื่อนไขไม่ผ่าน</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>name</th><th>price</th><th>price gte 100 &amp; lte 500</th><th>name contains &quot;phone&quot;</th><th>ผล</th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="">smartphone A</td><td class=" n">299</td><td class="mk ok">✓</td><td class="mk ok">✓</td><td class="ok">ได้</td></tr><tr class=""><td class=" n">2</td><td class="">phone case</td><td class=" n">49</td><td class="mk bad">✗</td><td class="mk ok">✓</td><td class="bad">ไม่ได้</td></tr><tr class=""><td class=" n">3</td><td class="">headphones</td><td class=" n">150</td><td class="mk ok">✓</td><td class="mk ok">✓</td><td class="ok">ได้</td></tr><tr class=""><td class=" n">4</td><td class="">tablet</td><td class=" n">450</td><td class="mk ok">✓</td><td class="mk bad">✗</td><td class="bad">ไม่ได้</td></tr><tr class=""><td class=" n">5</td><td class="">phone pro max</td><td class=" n">899</td><td class="mk bad">✗</td><td class="mk ok">✓</td><td class="bad">ไม่ได้</td></tr></tbody></table></div></div><p class="note">สอง field ใน where เดียวกันเป็น <strong>AND</strong>: ต้องผ่านทั้งสองช่อง · "headphones" ก็มีคำว่า phone จึงผ่าน contains</p><div class="extra"><span class="lb">ส่วนเสริม</span><p><strong>ตัวพิมพ์เล็ก/ใหญ่:</strong> บน MySQL การเทียบ string ขึ้นกับ collation ของคอลัมน์ (ค่า default ส่วนใหญ่ไม่สนตัวพิมพ์) ตัวเลือก <code>mode: "insensitive"</code> ของ Prisma ใช้ได้กับ PostgreSQL และ MongoDB ไม่ใช่ MySQL จึงไม่ต้องใส่ในงานวิชานี้</p><p><strong>ค่า undefined:</strong> ถ้า field ใน where มีค่า <code>undefined</code> Prisma จะไม่เอาเงื่อนไขนั้นมาใช้ เทคนิคนี้ใช้สร้าง filter จาก query string แบบ "ส่งมาค่อยกรอง" (ดู Part H)</p></div></section><section class="part" id="e"><div class="ph"><span class="tag">Part E</span><h2>Combining Conditions: AND, OR, NOT</h2><span class="src">slide 11</span></div><ul><li>field หลายตัวใน <code>where</code> เชื่อมกันด้วย <strong>AND</strong> โดยอัตโนมัติ (AND logic by default)</li><li>ใช้ <code>AND</code>, <code>OR</code>, <code>NOT</code> สำหรับเงื่อนไขที่ซับซ้อน</li></ul><div class="codebox"><div class="bar"><span>slide 11</span><button type="button">Copy</button></div><pre><code>const users = await prisma.user.findMany ( {
+    where: {
+      <span class="hl">OR:</span> [
+         { role: &quot;ADMIN&quot; },
+         { role: &quot;EDITOR&quot; }
+      ],
+      <span class="hl">NOT:</span> {
+         email: { endsWith: &quot;@example.com&quot; }
+      }
+    }
+});</code></pre></div><div class="q"><div class="en">Result: Admins or editors whose email does not end with @example.com.</div><div class="th">ผลลัพธ์: คนที่เป็น ADMIN <strong>หรือ</strong> EDITOR <strong>และ</strong> email ไม่ได้ลงท้ายด้วย @example.com</div></div><div class="card"><div class="card-h"><span class="t">ประเมินทีละแถว</span><span class="d">ตัวอย่างสมมติ</span></div><div class="tw"><table class="rel"><thead><tr><th>name</th><th>role</th><th>email</th><th>OR: ADMIN/EDITOR</th><th>NOT endsWith @example.com</th><th>ผล</th></tr></thead><tbody><tr class=""><td class="">Alice</td><td class="">ADMIN</td><td class="">alice@prisma.io</td><td class="mk ok">✓</td><td class="mk ok">✓</td><td class="ok">ได้</td></tr><tr class=""><td class="">Bob</td><td class="">USER</td><td class="">bob@prisma.io</td><td class="mk bad">✗</td><td class="mk ok">✓</td><td class="bad">ไม่ได้</td></tr><tr class=""><td class="">Charlie</td><td class="">EDITOR</td><td class="">charlie@prisma.io</td><td class="mk ok">✓</td><td class="mk ok">✓</td><td class="ok">ได้</td></tr><tr class=""><td class="">Dana</td><td class="">ADMIN</td><td class="">dana@example.com</td><td class="mk ok">✓</td><td class="mk bad">✗</td><td class="bad">ไม่ได้</td></tr></tbody></table></div></div><p class="note">OR กับ NOT อยู่ใน where เดียวกัน จึงเชื่อมกันด้วย AND อีกชั้น · Dana เป็น ADMIN แต่ email ลงท้าย @example.com จึงถูกตัด</p><div class="extra"><span class="lb">ส่วนเสริม</span><p>เขียน AND แบบชัดเจนก็ได้ ความหมายเท่ากับใส่ field ต่อกันใน where</p><div class="codebox"><div class="bar"><span>AND (ส่วนเสริม)</span><button type="button">Copy</button></div><pre><code>where: {
+  AND: [
+    { price: { gte: 100 } },
+    { price: { lte: 500 } }
+  ]
+}
+<span class="c">// เท่ากับ where: { price: { gte: 100, lte: 500 } }</span></code></pre></div><p>ข้อควรจำ: <code>OR</code> และ <code>AND</code> รับ <strong>array</strong> ของเงื่อนไข ส่วน <code>NOT</code> รับได้ทั้ง object (ตามสไลด์) หรือ array</p></div></section><section class="part" id="f"><div class="ph"><span class="tag">Part F</span><h2>Loading Relations with include, Choosing Fields with select</h2><span class="src">slide 12</span></div><div class="flow"><span class="b hot">brands<small>1 แบรนด์</small></span><span class="a">1 ─── *</span><span class="b">products<small>มีได้หลายสินค้า · brand_id (FK)</small></span></div><p class="note">ความสัมพันธ์ที่ใช้ในตัวอย่างของวิชา: brand หนึ่งมีหลาย product (ภาพนี้ทำเพิ่มเพื่ออธิบาย)</p><h3>include: โหลด record ที่สัมพันธ์กัน</h3><ul><li>Use <code>include</code> to load related records.</li><li>Result: Each user includes their posts.</li><li>The query returns the user's <strong>scalar fields</strong> and the requested relation. (ได้ field ปกติทั้งหมด + relation ที่ขอ)</li></ul><div class="codebox"><div class="bar"><span>slide 12 · include</span><button type="button">Copy</button></div><pre><code>const brands = await prisma.user
+  .findMany({
+    include: {
+      products: true
+    }
+  });</code></pre></div><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>ตัวอย่าง include ในสไลด์ตั้งชื่อตัวแปรว่า <code>brands</code> แต่ query ที่ <code>prisma.user</code> และ include <code>products</code> ขณะที่ bullet บอกว่า "each user includes their posts" ชื่อไม่ตรงกัน ให้จับหลักการ: <strong>include ชื่อ relation field: true</strong> แล้วได้ข้อมูลตารางนั้นซ้อนมาใน object</div></div><div class="pair"><div><div class="codebox"><div class="bar"><span>findUnique ไม่มี include (ตัวอย่างสมมติ)</span><button type="button">Copy</button></div><pre><code>{
+  &quot;id&quot;: &quot;1&quot;,
+  &quot;sku&quot;: &quot;SAM-S24&quot;,
+  &quot;name&quot;: &quot;Galaxy S24&quot;,
+  &quot;price&quot;: 28900,
+  &quot;cost&quot;: 21000,
+  &quot;brandId&quot;: &quot;1&quot;
+}</code></pre></div></div><div class="arw">→</div><div><div class="codebox"><div class="bar"><span>include: { brand: true } (ตัวอย่างสมมติ)</span><button type="button">Copy</button></div><pre><code>{
+  &quot;id&quot;: &quot;1&quot;,
+  &quot;sku&quot;: &quot;SAM-S24&quot;,
+  ...,
+  &quot;brandId&quot;: &quot;1&quot;,
+  &quot;brand&quot;: {
+    &quot;id&quot;: &quot;1&quot;,
+    &quot;name&quot;: &quot;Samsung&quot;,
+    &quot;countryOfOrigin&quot;: &quot;South Korea&quot;
+  }
+}</code></pre></div></div></div><h3>select: เลือกเฉพาะ field ที่ต้องการ</h3><p>Use <code>select</code> to return only the fields you need. ประโยชน์ 3 ข้อในสไลด์:</p><ul><li>Smaller response payloads (response เล็กลง)</li><li>Clearer response structure (โครงสร้างชัดเจน)</li><li>Helps avoid returning <strong>sensitive fields</strong> (ไม่หลุดข้อมูลลับ เช่น ต้นทุน รหัสผ่าน)</li></ul><div class="codebox"><div class="bar"><span>slide 12 · select + pagination + orderBy</span><button type="button">Copy</button></div><pre><code>const defaultDto = {
+  sku: true, name: true,
+  price: true, color: true,
+  brand: {
+    select: {name: true}
+  }
+};
+const skip = (page - 1) * limit;
+const products = await prisma.products.findMany({
+   <span class="hl">select: defaultDto</span>,
+   skip: skip,
+   take: limit,
+   <span class="hl">orderBy: {id: &#x27;asc&#x27;}</span>,
+});</code></pre></div><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>สไลด์เขียน <code>skip:,</code> (ไม่มีค่า) ที่ถูกคือ <code>skip: skip,</code> หรือย่อเป็น <code>skip,</code> · ชื่อตัวแปร <code>defautDto</code> สะกดผิด (ควรเป็น <code>defaultDto</code>) และท้ายโค้ดมี <code>})</code> เกินมา (โค้ดด้านบนแก้ให้แล้ว)</div></div><div class="pair"><div><div class="card"><div class="card-h"><span class="t">products (ใน DB)</span><span class="d">ตัวอย่างสมมติ</span></div><div class="tw"><table class="rel"><thead><tr><th>id<span class="chip pk">PK</span></th><th>sku</th><th>name</th><th>price</th><th>color</th><th>cost</th><th>brand_id<span class="chip fk">FK</span></th></tr></thead><tbody><tr class=""><td class=" n">1</td><td class="">SAM-S24</td><td class="">Galaxy S24</td><td class=" n">28900</td><td class="">Black</td><td class="bad">21000</td><td class=" n">1</td></tr><tr class=""><td class=" n">2</td><td class="">APL-I15</td><td class="">iPhone 15</td><td class=" n">32900</td><td class="">Blue</td><td class="bad">25500</td><td class=" n">2</td></tr></tbody></table></div></div></div><div class="arw">→</div><div><div class="card"><div class="card-h"><span class="t">ผล select: defaultDto</span><span class="d">ได้เฉพาะ field ที่ true</span></div><div class="tw"><table class="rel"><thead><tr><th>sku</th><th>name</th><th>price</th><th>color</th><th>brand.name</th></tr></thead><tbody><tr class=""><td class="">SAM-S24</td><td class="">Galaxy S24</td><td class=" n">28900</td><td class="">Black</td><td class="fill">Samsung</td></tr><tr class=""><td class="">APL-I15</td><td class="">iPhone 15</td><td class=" n">32900</td><td class="">Blue</td><td class="fill">Apple</td></tr></tbody></table></div></div></div></div><p class="note">แดง = field ลับ (cost) ที่ select ตัดออก · เหลือง = ค่าจาก relation brand ที่ select ซ้อนเข้ามา · <code>brand: { select: {name: true} }</code> คือ select ซ้อนใน relation</p><div class="extra"><span class="lb">ส่วนเสริม · Relations สำหรับภาคปฏิบัติ</span><ul><li>ใน query ระดับเดียวกัน <strong>ใช้ include กับ select พร้อมกันไม่ได้</strong> (Prisma จะ error) แต่ซ้อน <code>select</code> ไว้ <em>ใน</em> include ได้ แบบสไลด์ 15: <code>include: { brand: { select: {…} } }</code></li><li><code>orderBy</code> รับได้ทั้ง object เดียวหรือ array เช่น <code>orderBy: [{ price: "desc" }, { id: "asc" }]</code> ค่าคือ <code>"asc"</code> (น้อย→มาก) หรือ <code>"desc"</code></li></ul><h4>Relations ใน schema (สไลด์ไม่ได้แสดง แต่ต้องมีเพื่อให้ include ใช้ได้)</h4><div class="codebox"><div class="bar"><span>schema.prisma · relation (ส่วนเสริม)</span><button type="button">Copy</button></div><pre><code>model brands {
+  id       BigInt     @id @default(autoincrement())
+  name     String
+  products products[]          <span class="c">// ฝั่ง &quot;หลาย&quot;</span>
+}
+
+model products {
+  id      BigInt @id @default(autoincrement())
+  name    String
+  brandId BigInt @map(&quot;brand_id&quot;)
+  brand   brands @relation(fields: [brandId], references: [id])
+}</code></pre></div><h4>กรองด้วย relation</h4><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>ต้องการ</th><th>where</th></tr></thead><tbody><tr class=""><td>สินค้าของแบรนด์ชื่อ Samsung (to-one)</td><td><code>{ brand: { name: "Samsung" } }</code></td></tr><tr class=""><td>แบรนด์ที่มีสินค้าราคาเกิน 30000 อย่างน้อย 1 ชิ้น</td><td><code>{ products: { some: { price: { gt: 30000 } } } }</code></td></tr><tr class=""><td>แบรนด์ที่สินค้าทุกชิ้นราคาเกิน 1000</td><td><code>{ products: { every: { price: { gt: 1000 } } } }</code></td></tr><tr class=""><td>แบรนด์ที่ไม่มีสินค้าเลย</td><td><code>{ products: { none: {} } }</code></td></tr></tbody></table></div></div></div></section><section class="part" id="g"><div class="ph"><span class="tag">Part G</span><h2>Key Takeaways</h2><span class="src">slide 13</span></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>option</th><th>หน้าที่ (ตามสไลด์)</th><th>ตัวอย่างสั้น</th></tr></thead><tbody><tr class=""><td><code>where</code></td><td>Filters records.</td><td><code>where: { role: "ADMIN" }</code></td></tr><tr class=""><td><code>orderBy</code></td><td>Sorts results.</td><td><code>orderBy: { id: 'asc' }</code></td></tr><tr class=""><td><code>skip</code> + <code>take</code></td><td>Supports offset pagination.</td><td><code>skip: (page-1)*limit, take: limit</code></td></tr><tr class=""><td><code>cursor</code> + <code>take</code></td><td>Supports cursor pagination.</td><td><code>cursor: { id: 9 }, skip: 1, take: 4</code></td></tr><tr class=""><td><code>include</code></td><td>Loads related records.</td><td><code>include: { brand: true }</code></td></tr><tr class=""><td><code>select</code></td><td>Returns specific fields.</td><td><code>select: { name: true }</code></td></tr></tbody></table></div></div></section><section class="part" id="h"><div class="ph"><span class="tag">Part H</span><h2>Practices: product-service.js</h2><span class="src">slide 14–15</span></div><div class="codebox"><div class="bar"><span>product-service.js · slide 15</span><button type="button">Copy</button></div><pre><code>import {prisma} from &#x27;../configs/prisma-client.js&#x27;
+import {AppError} from &quot;../middlewares/error-handler.js&quot;;
+
+export async function getObject(id) {
+  const row = await prisma.products.findUnique({
+    include: {
+      brand: {
+        select: {id: true, name: true, countryOfOrigin: true}
+      }},
+    where: {id: id}
+  });
+  if (row == null) {
+    <span class="hl">throw new AppError(404</span>,&#x27;No product found with id &#x27; + id);
+  }
+  return row;
+}</code></pre></div><ol class="steps"><li><div><b>findUnique + include + select ซ้อน</b>ดึงสินค้า 1 ชิ้น พร้อม brand แต่เอาเฉพาะ id, name, countryOfOrigin ของ brand</div></li><li><div><b>เช็ก null</b><code>findUnique</code> ไม่เจอจะคืน <code>null</code> ไม่ throw เอง</div></li><li><div><b>throw new AppError(404, ...)</b>โยน error ที่มี status code ไปให้ <strong>error-handler middleware</strong> ตอบ client</div></li><li><div><b>return row</b>ส่งผลกลับให้ controller ทำ <code>res.json(row)</code></div></li></ol><div class="extra"><span class="lb">ส่วนเสริม · โครงสำหรับภาคปฏิบัติ</span><p>รูปแบบที่น่าจะเจอในภาคปฏิบัติ: <code>GET /products?page=2&amp;limit=10&amp;name=phone&amp;minPrice=100</code> รวม Validation (บท 11) + Filtering + Pagination + Relation + Exception Handler ไว้ด้วยกัน</p><div class="codebox"><div class="bar"><span>schema ของ query string</span><button type="button">Copy</button></div><pre><code><span class="c">// schemas/product-query-schema.js</span>
+import { z } from &#x27;zod&#x27;;
+export const productQuerySchema = z.object({
+  page:     z.coerce.number().int().min(1).default(1),
+  limit:    z.coerce.number().int().min(1).max(100).default(10),
+  name:     z.string().trim().min(1).optional(),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
+});</code></pre></div><div class="codebox"><div class="bar"><span>service: filter + pagination + relation</span><button type="button">Copy</button></div><pre><code><span class="c">// services/product-service.js</span>
+export async function getAllObjects({ page, limit, name, minPrice, maxPrice }) {
+  const where = {
+    name:  name ? { contains: name } : undefined,     <span class="c">// undefined = ไม่กรอง</span>
+    price: (minPrice !== undefined || maxPrice !== undefined)
+           ? { gte: minPrice, lte: maxPrice } : undefined,
+  };
+  const [data, total] = await prisma.$transaction([
+    prisma.products.findMany({
+      where,
+      include: { brand: { select: { id: true, name: true } } },
+      skip: (page - 1) * limit,
+      take: limit,
+      orderBy: { id: &#x27;asc&#x27; },
+    }),
+    prisma.products.count({ where }),
+  ]);
+  return { page, limit, total, totalPages: Math.ceil(total / limit), data };
+}</code></pre></div><div class="codebox"><div class="bar"><span>route: ใช้ validate middleware จากบท Validation</span><button type="button">Copy</button></div><pre><code><span class="c">// routes/product-routes.js</span>
+router.get(&#x27;/&#x27;, validate({ query: productQuerySchema }), async (req, res) =&gt; {
+  res.json(await service.getAllObjects(res.locals.input.query));
+});
+
+router.get(&#x27;/:id&#x27;, validate({ params: idParamsSchema }), async (req, res) =&gt; {
+  res.json(await service.getObject(res.locals.input.params.id));
+});</code></pre></div><p>โค้ดแบบ error handler (AppError, การแปลง Zod / Prisma error เป็น status code) อยู่ในหน้า <strong>Input Validation</strong> Part P</p><p class="note">Express 5 ส่ง error จาก async handler ต่อให้ error middleware เอง ถ้า template ใช้ Express 4 ต้องครอบ <code>try/catch</code> แล้วเรียก <code>next(err)</code> ให้ดูเวอร์ชันใน package.json</p></div></section><section class="part" id="sum"><div class="ph"><span class="tag">สรุป</span><h2>ภาพรวมทั้งบท</h2></div><p>Prisma มี CRUD 2 ระดับ (ตัวเดียวกับหลายแถว) และ <code>findMany</code> คือหัวใจของการ query: ใส่ <code>where</code> เพื่อกรอง (operator + AND/OR/NOT), <code>orderBy</code> เพื่อเรียง, <code>skip</code>/<code>take</code> หรือ <code>cursor</code> เพื่อแบ่งหน้า แล้วใช้ <code>include</code> โหลด relation หรือ <code>select</code> คัดเฉพาะ field เมื่อหาไม่เจอให้โยน <code>AppError(404)</code> ไปที่ error handler</p><div class="flow"><span class="b ">req.query</span><span class="a">→</span><span class="b ">validate (coerce)</span><span class="a">→</span><span class="b hot">findMany({ where, orderBy, skip, take, include/select })</span><span class="a">→</span><span class="b ">count</span><span class="a">→</span><span class="b ">{ page, total, data }</span></div><h3>ต้องจำสำหรับสอบ</h3><ul class="must"><li><code>findUnique</code> = field unique เท่านั้น · <code>findFirst</code> = ตัวแรกที่ตรง · <code>findMany</code> = ทั้งหมดที่ตรง (array)</li><li><code>createMany</code> สร้างหลายแถวใน transaction เดียว · <code>skipDuplicates: true</code> = ข้ามแถวซ้ำแทนการ fail</li><li><code>upsert</code> = update ถ้ามี / create ถ้าไม่มี (ต้องมี where, update, create)</li><li>Offset: <code>skip = (page − 1) × limit</code>, <code>take = limit</code> · skip 3 take 4 = records 4–7</li><li>Cursor: <code>cursor + take</code> (มัก <code>skip: 1</code> เพื่อข้าม cursor)</li><li>Operators: equals, contains, startsWith, endsWith, gt/gte, lt/lte, in, notIn</li><li>field ใน where = AND โดยอัตโนมัติ · OR/AND รับ array · NOT ใช้ตัดออก</li><li><code>include</code> ได้ scalar fields + relation · <code>select</code> ได้เฉพาะที่ระบุ (payload เล็ก, ชัด, ไม่หลุด sensitive field)</li><li><code>orderBy: { id: "asc" | "desc" }</code></li></ul><h3>Key Terms</h3><div class="terms"><div class="term"><b>where</b><span>เงื่อนไขกรองแถว</span></div><div class="term"><b>orderBy</b><span>เรียงผลลัพธ์ asc/desc</span></div><div class="term"><b>skip</b><span>ข้ามกี่แถว</span></div><div class="term"><b>take</b><span>เอากี่แถว</span></div><div class="term"><b>offset pagination</b><span>แบ่งหน้าด้วย skip+take</span></div><div class="term"><b>cursor pagination</b><span>แบ่งหน้าโดยเริ่มต่อจาก record ที่กำหนด</span></div><div class="term"><b>include</b><span>โหลด relation มาด้วย</span></div><div class="term"><b>select</b><span>เลือก field ที่คืน</span></div><div class="term"><b>scalar field</b><span>field ปกติที่ไม่ใช่ relation</span></div><div class="term"><b>upsert</b><span>update or insert</span></div><div class="term"><b>skipDuplicates</b><span>ข้ามข้อมูลซ้ำใน createMany</span></div><div class="term"><b>notIn</b><span>ค่าไม่อยู่ในรายการ</span></div><div class="term"><b>AppError</b><span>error ที่พก status code ไปให้ error handler</span></div></div></section></main>
+<footer><div class="in">อ้างอิง: <strong>13-INT161-prisma-filtering-and-pagination.pdf</strong> (INT161 Basic Backend Development, 15 สไลด์) · ข้อมูลจากสไลด์: ตาราง CRUD ทั้ง 4 หน้า, ลำดับ id ในภาพ skip/take, ตาราง page/skip/take, โค้ดทุกชิ้นที่มีป้าย slide · ตัวอย่างสมมติ: ตาราง user/product/products ทั้งหมด, JSON ก่อน/หลัง include · กล่องเส้นประ = ส่วนเสริม (cursor, relation filter, โครงภาคปฏิบัติ)</div></footer>
+<script>{
+for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t.tHead&&t.tHead.rows[0].cells[i]?.textContent)||''}
+for(const b of document.querySelectorAll('.codebox button')){b.addEventListener('click',async()=>{const pre=b.closest('.codebox').querySelector('pre');try{await navigator.clipboard.writeText(pre.innerText);b.textContent='คัดลอกแล้ว'}catch(e){b.textContent='คัดลอกไม่ได้'}setTimeout(()=>b.textContent='Copy',1500)})}
+}</script>
+</body></html>

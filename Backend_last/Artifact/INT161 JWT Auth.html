@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INT161 JWT Auth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exam-focused study notebook for first-year backend students; Thai prose, English keywords.
+   IDEA: a lab manual page from a backend course: request flows, relation cards, code listings with margin notes.
+   PICTURE: each Part carries its own working figure: tables of real rows, sequence lanes, token strips.
+   COLOUR and TYPE: deep indigo header band, coral accent, semantic red/green/yellow cells; Bai Jamjuree + IBM Plex Sans Thai + Plex Mono.
+   LAYOUT: single 1080px column, sticky section row above 900px, tables scroll inside their own cards. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#13111a);--ink:light-dark(#1c1a24,#ebe9f3);--mute:light-dark(#5e5a6e,#aaa6bb);
+--line:light-dark(#e4e1ec,#302c3e);--panel:light-dark(#f5f3fa,#1c1a26);--pri:light-dark(#3a2a8c,#b2a6ff);
+--band:#271b66;--acc:light-dark(#d9431f,#ff8466);--code:#1d1a2b;--codeink:#e9e6f5;
+--bad:light-dark(#fde2de,#4b1f1b);--badink:light-dark(#a8231a,#ffb3a8);--ok:light-dark(#dcf2e2,#173822);--okink:light-dark(#1b6a35,#93dcaa);
+--fill:light-dark(#fff1bd,#4a3c0e);--rep:light-dark(#e7e2ff,#2e2656)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 "IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Bai Jamjuree","IBM Plex Sans Thai",sans-serif;line-height:1.2;text-wrap:balance;margin:0}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+code{font-size:.9em;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 .3em;overflow-wrap:anywhere}
+a{color:var(--pri)}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* hero */
+.hero{background:var(--band);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) 26px}
+.hero .in{max-width:1080px;margin:auto;display:grid;gap:14px}
+.hero .crumb{font-size:14px;opacity:.8}
+.hero h1{font-size:clamp(32px,5.4vw,50px);font-weight:700}
+.hero p{margin:0;max-width:62ch;opacity:.92}
+.hero .chips{display:flex;flex-wrap:wrap;gap:8px}
+.hero .chips span{border:1px solid #ffffff55;border-radius:99px;padding:2px 12px;font-size:14px}
+.hero .chips .hot{background:#ff8466;border-color:#ff8466;color:#2a0e05;font-weight:600}
+.exam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:6px}
+.exam div{background:#ffffff14;border:1px solid #ffffff2e;border-radius:10px;padding:10px 14px;font-size:14.5px;line-height:1.5}
+.exam b{display:block;font-family:"Bai Jamjuree",sans-serif;font-size:15.5px;color:#ffd2c5}
+.set{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
+.set a{color:#fff;background:#ffffff1f;border-radius:8px;padding:4px 10px;text-decoration:none}
+.set a.on{background:#fff;color:var(--band);font-weight:600}
+/* toc */
+.toc{background:var(--panel);border-bottom:1px solid var(--line)}
+.toc .scroll{max-width:1080px;margin:auto;display:flex;gap:6px;padding:10px max(5vw,16px);overflow-x:auto;white-space:nowrap}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.toc a b{color:var(--acc);margin-right:4px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+main{max-width:1080px;margin:auto;padding:0 max(5vw,16px) 40px}
+section.part{padding-top:44px}
+.ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
+.ph .tag{font-family:"Bai Jamjuree",sans-serif;color:var(--acc);font-weight:700;font-size:15px}
+.ph h2{font-size:clamp(25px,3.4vw,32px)}
+.src{font:13px "IBM Plex Mono",monospace;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 7px;white-space:nowrap}
+h3{font-size:21px;margin:30px 0 8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+h4{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}ul,ol{margin:8px 0;padding-inline-start:1.4em}li{margin:3px 0}
+strong{color:var(--pri)}
+.lead{font-size:17.5px}
+/* quote */
+.q{border-left:4px solid var(--pri);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0}
+.q .en{font:14.5px/1.6 "IBM Plex Mono",monospace;color:var(--ink)}
+.q .th{margin-top:6px;color:var(--mute);font-size:15.5px}
+.extra{border:2px dashed var(--pri);border-radius:12px;padding:12px 16px;margin:16px 0;position:relative}
+.extra>.lb,.fix>.lb{display:inline-block;font:600 13px "Bai Jamjuree",sans-serif;border-radius:6px;padding:1px 9px;margin-bottom:4px}
+.extra>.lb{background:var(--pri);color:var(--bg)}
+.fix{border:1px solid var(--badink);background:var(--bad);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:15.5px}
+.fix>.lb{background:var(--badink);color:var(--bg)}
+.note{font-size:14.5px;color:var(--mute);margin:6px 2px 0}
+.note::before{content:"↳ ";color:var(--acc)}
+/* relation card */
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0;background:var(--bg)}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.card-h .t{font:600 15.5px "IBM Plex Mono",monospace}
+.card-h .d{font-size:13.5px;color:var(--mute)}
+.card-h .sm{font-size:12.5px;color:var(--acc);font-weight:600}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel);white-space:nowrap}
+table.rel td{font-family:"IBM Plex Mono",monospace;font-size:13.5px;white-space:nowrap}
+table.rel td.n{text-align:right}
+.chip{display:inline-block;font:600 10.5px "IBM Plex Mono",monospace;border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:2px;background:var(--line);color:var(--mute)}
+.chip.pk{background:#f5b700;color:#2b1d00}.chip.fk{background:#5b8def;color:#fff}.chip.uk{background:#9a6bd8;color:#fff}.chip.nn{background:#6b7280;color:#fff}.chip.op{background:transparent;border:1px solid var(--mute)}
+td.null{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px);color:var(--mute);font-style:italic}
+tr.bad td,td.bad{background:var(--bad);color:var(--badink)}
+tr.ok td,td.ok{background:var(--ok);color:var(--okink)}
+td.fill{background:var(--fill)}
+tr.del td{text-decoration:line-through;opacity:.55}
+tr.rep td:first-child{box-shadow:inset 4px 0 var(--pri)}
+tr.dim td{opacity:.45}
+td.skp{opacity:.5;text-decoration:line-through}
+td.mk{text-align:center;font-weight:700}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.pair>.arw{font:700 26px "Bai Jamjuree";color:var(--acc);text-align:center}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.pair>.arw{transform:rotate(90deg)}}
+/* code */
+.codebox{margin:14px 0;border-radius:12px;overflow:hidden;background:var(--code);color:var(--codeink)}
+.codebox .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 14px;background:#ffffff10;font:13px "IBM Plex Mono",monospace;color:#bdb8d6}
+.codebox button{font:13px "IBM Plex Sans Thai";background:#ffffff1c;color:#fff;border:0;border-radius:6px;padding:6px 12px;min-height:34px;cursor:pointer}
+.codebox button:focus-visible{outline:2px solid #ff8466}
+.codebox pre{margin:0;padding:12px 16px 14px;font-size:13.5px;line-height:1.6;overflow-x:auto}
+.codebox .c{color:#8f89ad;font-style:italic}.codebox .hl{background:#ff846633;border-radius:3px}
+/* tables of text */
+.cmp td{font-size:14.5px}.cmp td:first-child{font-weight:600}
+.cmp .mono,.cmp code{font-size:13px}
+/* flow & steps */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.flow .b{border:1.5px solid var(--pri);border-radius:9px;padding:6px 12px;background:var(--bg);font-size:14.5px;line-height:1.35}
+.flow .b small{display:block;color:var(--mute);font-size:12.5px}
+.flow .b.hot{background:var(--pri);color:var(--bg)}.flow .b.hot small{color:inherit;opacity:.8}
+.flow .b.red{border-color:var(--badink);background:var(--bad);color:var(--badink)}
+.flow .a{color:var(--acc);font-weight:700}
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:0}
+.steps>li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--bg);font:700 15px "Bai Jamjuree"}
+.steps>li b{display:block}
+/* sequence */
+.seq{position:relative;display:grid;border:1px solid var(--line);border-radius:12px;padding:12px 6px 14px;margin:14px 0;row-gap:4px;background:var(--bg)}
+.seq .life{position:absolute;top:14px;bottom:14px;width:0;border-left:1.5px dashed var(--line)}
+.seq .act{position:relative;z-index:1;margin:0 4px 10px;text-align:center;font:600 13px/1.25 "Bai Jamjuree";background:var(--panel);border:1.5px solid var(--pri);border-radius:8px;padding:7px 4px}
+.seq .msg{position:relative;z-index:1;padding:6px 0 12px}
+.seq .msg .ln{position:absolute;bottom:5px;height:0;border-top:2px solid var(--ink)}
+.seq .msg.dash .ln{border-top-style:dashed;border-color:var(--mute)}
+.seq .msg .ln::after{content:"";position:absolute;top:-7px;border:6px solid transparent}
+.seq .msg.r .ln::after{right:-2px;border-left:9px solid var(--ink)}
+.seq .msg.l .ln::after{left:-2px;border-right:9px solid var(--ink)}
+.seq .msg.dash.r .ln::after{border-left-color:var(--mute)}.seq .msg.dash.l .ln::after{border-right-color:var(--mute)}
+.seq .msg .lab{display:block;position:relative;text-align:center;font-size:13px;line-height:1.3;padding:0 6px;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.seq .msg .lab i{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#fff;font:700 11px "Bai Jamjuree";margin-right:4px;padding:0 4px;text-shadow:none}
+.seq .nt{position:relative;z-index:1;margin:4px 2px;border:1.5px solid var(--okink);background:var(--ok);color:var(--okink);border-radius:8px;font-size:12.5px;line-height:1.35;padding:5px 7px;text-align:center}
+@media(max-width:600px){.seq .act{font-size:11px;padding:6px 2px}.seq .msg .lab{font-size:11.5px}}
+/* misc */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--bg)}
+.box h4{margin-top:0}
+.layers{display:grid;gap:8px;margin:14px 0}
+.layers .L{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px}
+.layers .L.hot{border-color:var(--acc);background:var(--panel)}
+.layers .L b{font-family:"Bai Jamjuree"}.layers .L span{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.layers .L{grid-template-columns:minmax(0,1fr)}}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.term{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--panel)}
+.term b{display:block;font:600 14.5px "IBM Plex Mono",monospace;color:var(--pri)}.term span{font-size:14px;color:var(--mute)}
+.must li{margin:6px 0}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:20px max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+footer .in{max-width:1080px;margin:auto}
+@media(max-width:600px){body{font-size:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-weight:600;color:var(--mute)}.stack td:empty{display:none}}
+</style></head><body>
+<header class="hero"><div class="in">
+<div class="set">ชุดติว INT161: <a class="" href="https://claude.ai/artifact/JES8K8T5RXbHUUwRmtu2zL">08 · Prisma ORM</a><a class="" href="https://claude.ai/artifact/Q5tRGQQP3cNCdco8NYWhNi">13 · Filtering & Pagination</a><a class="on" href="https://claude.ai/artifact/RjDShe8wLdPM2HbKohyLXe">10 · JWT Auth</a><a class="" href="https://claude.ai/artifact/CDB1S1BpMxWsh6nHV5H8Zd">11 · Input Validation</a></div>
+<div class="crumb">INT161 Basic Backend Development · บทที่ 10</div>
+<h1>JWT Authentication & Authorization</h1>
+<p>ติวจากสไลด์ "RESTful API: JWT-based Authentication" ครบ 27 สไลด์: flow การ login, โครงสร้าง JWT, claims, middleware authenticate/authorize และ RBAC/PBAC/ABAC</p>
+<div class="chips"><span class="">27 สไลด์</span><span class="hot">ออกใน MCQ</span><span class="">Keycloak + jose</span></div>
+<div class="exam">
+<div><b>MCQ · 55 ข้อ / 60 นาที</b>เฉลี่ย ≈ 65 วินาทีต่อข้อ · Close book · ข้อไหนคิดเกิน 1 นาทีให้ข้ามก่อน แล้วเหลือ ~10 นาทีกลับมาทวน <i style="opacity:.75">(ส่วนเสริม: วิธีแบ่งเวลา)</i></div>
+<div><b>ภาคปฏิบัติ</b>Prisma (Pagination, Filtering, Relations) + Input Validation + Exception Handler · ได้ Project Template ที่มี Express, MySQL2 + Adapter, Prisma, Zod</div>
+<div><b>หน้านี้ออกสอบส่วนไหน</b>MCQ หัวข้อ Authentication and Authorization (ภาคปฏิบัติไม่ได้ระบุ)</div>
+</div></div></header>
+<nav class="toc"><div class="scroll"><a href="#a"><b>A</b>ภาพรวม</a><a href="#b"><b>B</b>Auth flow</a><a href="#c"><b>C</b>Verification</a><a href="#d"><b>D</b>Refresh</a><a href="#e"><b>E</b>JWT / Signing</a><a href="#f"><b>F</b>Structure</a><a href="#g"><b>G</b>Claims</a><a href="#h"><b>H</b>Lifecycle</a><a href="#i"><b>I</b>authenticate.js</a><a href="#j"><b>J</b>Authorization</a><a href="#sum"><b>★</b>สรุป</a></div></nav>
+<main><section class="part" id="a"><div class="ph"><span class="tag">Part A</span><h2>ภาพรวม JWT-based Authentication</h2><span class="src">slide 1–3</span></div><p class="lead">บทนี้ตอบคำถามว่า API รู้ได้อย่างไรว่า "ใครเรียก" (<strong>Authentication</strong>) และ "ทำได้แค่ไหน" (<strong>Authorization</strong>) โดยใช้ <strong>JSON Web Token (JWT)</strong> ที่ออกโดย Authentication Server (ในแล็บคือ <strong>Keycloak</strong>) แล้วฝั่ง Express ตรวจลายเซ็นด้วย public key ก่อนให้เข้าถึง route บทนี้ออกใน <strong>MCQ</strong> (ภาคปฏิบัติไม่ได้ระบุเรื่อง Auth)</p><h3>Unit Objectives<span class="src">slide 2</span></h3><ul><li>Understand JWT Fundamentals</li><li>Apply in Node.js + Express</li></ul><h3>JWT-based Authentication (ภาพรวม)<span class="src">slide 3</span></h3><div class="seq" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="img" aria-label="JWT-based authentication overview"><span class="life" style="left:16.667%"></span><span class="life" style="left:50.000%"></span><span class="life" style="left:83.333%"></span><div class="act" style="grid-column:1">User / Browser</div><div class="act" style="grid-column:2">Auth Server</div><div class="act" style="grid-column:3">Protected REST Endpoint</div><div class="msg r " style="grid-column:1/span 2"><span class="lab"><i>1</i>Credentials</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="nt" style="grid-column:2">Sign Token with Cert <b>Private</b> Key</div><div class="msg l dash" style="grid-column:1/span 2"><span class="lab"><i>2</i>Token</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg r " style="grid-column:1/span 3"><span class="lab"><i>3</i>Token</span><span class="ln" style="left:16.667%;right:16.667%"></span></div><div class="nt" style="grid-column:3">Verify Token with Cert <b>Public</b> Key</div><div class="msg l dash" style="grid-column:1/span 3"><span class="lab"><i>4</i>Endpoint Response</span><span class="ln" style="left:16.667%;right:16.667%"></span></div></div><p class="note">Auth Server เซ็นด้วย <strong>private key</strong> · Endpoint ตรวจด้วย <strong>public key</strong> · กุญแจคู่นี้มาจาก <strong>X.509 SSL Certificate Pair</strong> (Public and Private Keys)</p></section><section class="part" id="b"><div class="ph"><span class="tag">Part B</span><h2>Authentication flow (ภาพลำดับขั้น)</h2><span class="src">slide 4</span></div><div class="seq" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="img" aria-label="Authentication sequence"><span class="life" style="left:12.500%"></span><span class="life" style="left:37.500%"></span><span class="life" style="left:62.500%"></span><span class="life" style="left:87.500%"></span><div class="act" style="grid-column:1">ผู้ใช้</div><div class="act" style="grid-column:2">Client</div><div class="act" style="grid-column:3">Authentication Server</div><div class="act" style="grid-column:4">Application Server</div><div class="msg r " style="grid-column:1/span 2"><span class="lab"><i>1</i>กด Login</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg r " style="grid-column:2/span 2"><span class="lab"><i>2</i>เปิดหน้า Login พร้อม code challenge</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg l " style="grid-column:1/span 3"><span class="lab"><i>3</i>แสดงหน้า Login</span><span class="ln" style="left:16.667%;right:16.667%"></span></div><div class="msg r " style="grid-column:1/span 3"><span class="lab"><i>4</i>ยืนยันตัวตน</span><span class="ln" style="left:16.667%;right:16.667%"></span></div><div class="msg l dash" style="grid-column:2/span 2"><span class="lab"><i>5</i>Redirect กลับพร้อม authorization code</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg r " style="grid-column:2/span 2"><span class="lab"><i>6</i>แลก code + code verifier</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg l dash" style="grid-column:2/span 2"><span class="lab"><i>7</i>Access token และอาจมี refresh token</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg r " style="grid-column:2/span 3"><span class="lab"><i>8</i>เรียก API พร้อม Bearer access token</span><span class="ln" style="left:16.667%;right:16.667%"></span></div><div class="nt" style="grid-column:4">ตรวจลายเซ็นและ claims จากนั้นตรวจสิทธิ์</div><div class="msg l dash" style="grid-column:2/span 3"><span class="lab"><i>9</i>ส่งผลลัพธ์</span><span class="ln" style="left:16.667%;right:16.667%"></span></div></div><p class="note">ลูกศรเส้นประ = การตอบกลับ · ผู้ใช้กรอกรหัสผ่านที่ <strong>Authentication Server</strong> ไม่ใช่ที่ Application Server</p><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>ช่วง</th><th>เกิดอะไรขึ้น</th></tr></thead><tbody><tr class=""><td>ขั้น 1–4</td><td>ผู้ใช้กด Login → Client พาไปหน้า Login ของ Authentication Server (ส่ง <strong>code challenge</strong> ไปด้วย) → ผู้ใช้ยืนยันตัวตน</td></tr><tr class=""><td>ขั้น 5–7</td><td>ได้ <strong>authorization code</strong> กลับมา → Client แลก code + <strong>code verifier</strong> เป็น <strong>access token</strong> (และอาจมี <strong>refresh token</strong>)</td></tr><tr class=""><td>ขั้น 8–10</td><td>Client เรียก API พร้อม <code>Authorization: Bearer &lt;access token&gt;</code> → Application Server ตรวจลายเซ็น + claims แล้วตรวจสิทธิ์ → ส่งผล</td></tr></tbody></table></div></div><div class="extra"><span class="lb">ส่วนเสริม</span><p>flow นี้คือ <strong>OAuth 2.0 Authorization Code Flow with PKCE</strong> (อ่านว่า "พิกซี่"): code challenge คือค่า hash ของ code verifier ที่ client สุ่มไว้ ตอนแลก token ต้องส่ง verifier ตัวจริง ทำให้คนที่ขโมย authorization code ไปได้ก็แลก token ไม่ได้</p></div></section><section class="part" id="c"><div class="ph"><span class="tag">Part C</span><h2>Token verification & อัลกอริทึม</h2><span class="src">slide 5</span></div><div class="seq" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="img" aria-label="Token verification sequence"><span class="life" style="left:16.667%"></span><span class="life" style="left:50.000%"></span><span class="life" style="left:83.333%"></span><div class="act" style="grid-column:1">Authentication Server</div><div class="act" style="grid-column:2">Application Server</div><div class="act" style="grid-column:3">Client</div><div class="msg l " style="grid-column:1/span 2"><span class="lab"><i>1</i>ดึงชุด public keys จาก JWKS</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg r dash" style="grid-column:1/span 2"><span class="lab"><i>2</i>ส่ง public keys</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="nt" style="grid-column:2">Cache keys ไว้ใช้งาน</div><div class="msg l " style="grid-column:2/span 2"><span class="lab"><i>3</i>ส่ง JWT ที่มี kid</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="nt" style="grid-column:2">เลือก key จาก cache ตรวจลายเซ็นและ claims</div><div class="msg r dash" style="grid-column:2/span 2"><span class="lab"><i>4</i>ผลลัพธ์ API</span><span class="ln" style="left:25.000%;right:25.000%"></span></div></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>อัลกอริทึม (ตามสไลด์)</th><th>ชนิดกุญแจ</th><th>ใครเซ็น / ใครตรวจ</th></tr></thead><tbody><tr class=""><td><strong>HS256</strong>: HMAC-SHA</td><td><strong>Secret Key</strong> ตัวเดียว (symmetric)</td><td>ใช้ secret เดียวกันทั้งเซ็นและตรวจ → ทุกฝั่งที่ตรวจต้องรู้ secret</td></tr><tr class=""><td><strong>RS256</strong>: RSA</td><td><strong>Public &amp; Private Key</strong> (asymmetric)</td><td>เซ็นด้วย private key (Auth Server) · ตรวจด้วย public key (API ใดก็ได้)</td></tr></tbody></table></div></div><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>สไลด์เขียน <code>RSA256</code> ชื่อมาตรฐานคือ <strong>RS256</strong> (โค้ดในสไลด์ 17 ก็ใช้ <code>algorithms: ['RS256']</code>) ในข้อสอบถ้าเจอทั้งสองชื่อให้เข้าใจว่าคือ RSA + SHA-256 แบบ public/private key</div></div><div class="extra"><span class="lb">ส่วนเสริม</span><ul><li><strong>JWKS</strong> = JSON Web Key Set คือ URL ที่ Auth Server เผยแพร่ public keys (Keycloak: <code>…/protocol/openid-connect/certs</code>)</li><li><strong>kid</strong> = Key ID อยู่ใน header ของ JWT ใช้บอกว่าเซ็นด้วย key ตัวไหน API จึงเลือก key จาก cache ได้ถูก</li></ul></div></section><section class="part" id="d"><div class="ph"><span class="tag">Part D</span><h2>Refresh Token</h2><span class="src">slide 6</span></div><div class="seq" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="img" aria-label="Refresh token sequence"><span class="life" style="left:16.667%"></span><span class="life" style="left:50.000%"></span><span class="life" style="left:83.333%"></span><div class="act" style="grid-column:1">Client</div><div class="act" style="grid-column:2">Application Server</div><div class="act" style="grid-column:3">Authentication Server</div><div class="msg r " style="grid-column:1/span 2"><span class="lab"><i>1</i>เรียก API ด้วย access token ที่หมดอายุ</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg l dash" style="grid-column:1/span 2"><span class="lab"><i>2</i>401</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg r " style="grid-column:1/span 3"><span class="lab"><i>3</i>ขอ access token ใหม่ด้วย refresh token</span><span class="ln" style="left:16.667%;right:16.667%"></span></div><div class="nt" style="grid-column:3">ตรวจ refresh token และเงื่อนไข session</div><div class="msg l dash" style="grid-column:1/span 3"><span class="lab"><i>4</i>Access token ใหม่ และอาจมี refresh token ใหม่</span><span class="ln" style="left:16.667%;right:16.667%"></span></div><div class="msg r " style="grid-column:1/span 2"><span class="lab"><i>5</i>เรียก API อีกครั้งด้วย access token ใหม่</span><span class="ln" style="left:25.000%;right:25.000%"></span></div><div class="msg l dash" style="grid-column:1/span 2"><span class="lab"><i>6</i>ผลลัพธ์</span><span class="ln" style="left:25.000%;right:25.000%"></span></div></div><p class="note">จุดสังเกต: Client ขอ token ใหม่กับ <strong>Authentication Server</strong> ไม่ใช่ Application Server · token หมดอายุ = ได้ <strong>401</strong></p><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th></th><th>Access token</th><th>Refresh token</th></tr></thead><tbody><tr class=""><td>ใช้ทำอะไร</td><td>แนบไปเรียก API (Bearer)</td><td>แลก access token ใบใหม่</td></tr><tr class=""><td>ส่งไปที่</td><td>Application Server</td><td>Authentication Server</td></tr><tr class=""><td>อายุ <em>(ส่วนเสริม)</em></td><td>สั้น (นาที–ชั่วโมง)</td><td>ยาวกว่า</td></tr></tbody></table></div></div></section><section class="part" id="e"><div class="ph"><span class="tag">Part E</span><h2>What is JSON Web Token? · Signing vs Encryption</h2><span class="src">slide 7–8</span></div><div class="q"><div class="en">JSON Web Token (JWT) is an open standard (RFC 7519) that defines a compact and self-contained way for securely transmitting information between parties as a JSON object.</div><div class="th">JWT เป็น <strong>มาตรฐานเปิด RFC 7519</strong> สำหรับส่งข้อมูลระหว่างสองฝ่ายเป็น JSON แบบ <strong>compact</strong> (สั้น) และ <strong>self-contained</strong> (มีข้อมูลในตัว ไม่ต้องไปค้นที่ server)</div></div><div class="q"><div class="en">This information can be verified and trusted because it is digitally signed.</div><div class="th">เชื่อถือได้เพราะมี <strong>ลายเซ็นดิจิทัล (digitally signed)</strong></div></div><ul><li>เซ็นได้ด้วย <strong>secret</strong> (อัลกอริทึม <strong>HMAC</strong>) หรือ <strong>public/private key pair</strong> (<strong>RSA</strong> หรือ <strong>ECDSA</strong>)</li><li>JWT เข้ารหัส (encrypt) ได้ด้วย แต่วิชานี้เน้น <strong>signed tokens</strong></li><li>Signed token ตรวจ <strong>integrity</strong> ของ claims ได้ ส่วน encrypted token <strong>ซ่อน</strong> claims จากคนอื่น</li><li>ถ้าเซ็นด้วย public/private key ลายเซ็นยังยืนยันว่า <strong>มีแค่ผู้ถือ private key</strong> เท่านั้นที่เป็นคนเซ็น</li></ul><h3>Signing vs Encryption<span class="src">slide 8</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th></th><th>Signing</th><th>Encryption</th></tr></thead><tbody><tr class=""><td>รับประกัน</td><td><strong>Integrity</strong> — verifies authenticity and data consistency</td><td><strong>Confidentiality</strong> — keeps data hidden</td></tr><tr class=""><td>คนอื่นอ่าน payload ได้ไหม</td><td>อ่านได้ (แค่แก้ไม่ได้)</td><td>อ่านไม่ได้</td></tr><tr class=""><td>คำถามที่ตอบ</td><td>ข้อมูลถูกแก้ไหม / ใครเป็นคนออก</td><td>คนอื่นเห็นข้อมูลไหม</td></tr></tbody></table></div></div><p>Common algorithms: <strong>HMAC (HS256)</strong>, <strong>RSA</strong>, <strong>ECDSA</strong></p></section><section class="part" id="f"><div class="ph"><span class="tag">Part F</span><h2>JSON Web Token structure</h2><span class="src">slide 9–10</span></div><div class="q"><div class="en">In its compact form, JSON Web Tokens consist of three parts separated by dots (.)</div><div class="th">JWT มี <strong>3 ส่วน คั่นด้วยจุด (.)</strong>: Header . Payload . Signature</div></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>ส่วน</th><th>มีอะไร (ตามสไลด์)</th></tr></thead><tbody><tr class=""><td><span style="color:#e5484d;font-weight:700">Header</span></td><td>มักมี 2 อย่าง: ชนิด token (<code>JWT</code>) และอัลกอริทึมที่ใช้เซ็น เช่น HMAC SHA256 หรือ RSA</td></tr><tr class=""><td><span style="color:#a855f7;font-weight:700">Payload</span></td><td>เก็บ <strong>claims</strong> = ข้อความเกี่ยวกับ entity (มักเป็น user) และข้อมูลเพิ่มเติม</td></tr><tr class=""><td><span style="color:#0ea5e9;font-weight:700">Signature</span></td><td>ใช้ยืนยันว่า message ไม่ถูกแก้ระหว่างทาง และถ้าเซ็นด้วย private key ยังยืนยันได้ว่าผู้ส่ง JWT เป็นตัวจริง</td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">JWT (compact form)</span><span class="d">header . payload . signature</span></div><div style="padding:12px 14px;font:13.5px/1.7 IBM Plex Mono,monospace;overflow-wrap:anywhere"><span style="color:#e5484d">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span><b>.</b><span style="color:#a855f7">eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ</span><b>.</b><span style="color:#0ea5e9">SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</span></div></div><p class="note">token ตัวอย่างจากสไลด์ 10 (Encoded) · สีตรงกับส่วนในตารางด้านบน · ถอดได้ที่ Online Decoder https://jwt.io</p><div class="grid2"><div class="codebox"><div class="bar"><span>HEADER: ALGORITHM &amp; TOKEN TYPE</span><button type="button">Copy</button></div><pre><code>{
+  &quot;alg&quot;: &quot;HS256&quot;,
+  &quot;typ&quot;: &quot;JWT&quot;
+}</code></pre></div><div class="codebox"><div class="bar"><span>PAYLOAD: DATA</span><button type="button">Copy</button></div><pre><code>{
+  &quot;sub&quot;: &quot;1234567890&quot;,
+  &quot;name&quot;: &quot;John Doe&quot;,
+  &quot;iat&quot;: 1516239022
+}</code></pre></div></div><div class="codebox"><div class="bar"><span>VERIFY SIGNATURE (slide 10)</span><button type="button">Copy</button></div><pre><code>HMACSHA256(
+  base64UrlEncode(header) + &quot;.&quot; +
+  base64UrlEncode(payload),
+  your-256-bit-secret
+)</code></pre></div><h4>ถอด token อีกตัวในสไลด์ 10 (คำอธิบายเพิ่ม)</h4><div class="card"><div class="card-h"><span class="t">eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOi…</span><span class="d">ถอดรหัส base64url จาก token ทางขวาของสไลด์</span></div><div class="tw"><table class="rel"><thead><tr><th>ส่วน</th><th>ค่าที่ถอดได้</th><th>แปลว่า</th></tr></thead><tbody><tr class=""><td class="">header</td><td class="">{&quot;alg&quot;:&quot;HS256&quot;}</td><td class="">เซ็นด้วย HMAC SHA-256</td></tr><tr class=""><td class="">sub</td><td class="">a@gmai.com</td><td class="">subject = ผู้ใช้</td></tr><tr class=""><td class="">iat</td><td class="">1711343735</td><td class="">25 มี.ค. 2024 05:15:35 UTC</td></tr><tr class=""><td class="">exp</td><td class="fill">1711350935</td><td class="">25 มี.ค. 2024 07:15:35 UTC</td></tr></tbody></table></div></div><p class="note">exp − iat = 7,200 วินาที = token มีอายุ <strong>2 ชั่วโมง</strong> · ค่าเวลาใน JWT เป็น Unix time (วินาที)</p><div class="extra"><span class="lb">ส่วนเสริม</span><p>header และ payload เป็นแค่ <strong>Base64URL encoding</strong> ไม่ใช่การเข้ารหัส ใครได้ token ไปก็ถอดอ่านได้ จึง <strong>ห้ามใส่ข้อมูลลับ</strong> (เช่น password) ใน payload ของ signed token สิ่งที่ป้องกันคือ "แก้ไม่ได้" เพราะถ้าแก้ payload ลายเซ็นจะไม่ตรง</p></div></section><section class="part" id="g"><div class="ph"><span class="tag">Part G</span><h2>The Payload: Registered claims</h2><span class="src">slide 11</span></div><div class="q"><div class="en">These keys are called &quot;claims&quot;, and the JWT specification has seven of these specified as &quot;registered&quot; claims</div><div class="th">key ใน payload เรียกว่า <strong>claims</strong> มาตรฐานกำหนด <strong>registered claims 7 ตัว</strong></div></div><div class="card"><div class="card-h"><span class="t">7 registered claims</span><span class="d">จากสไลด์ 11 · คอลัมน์ขวาสุดเป็นคำอธิบายเพิ่ม</span></div><div class="tw"><table class="rel"><thead><tr><th>claim</th><th>ชื่อเต็ม</th><th>ความหมาย</th><th>ในแล็บ Keycloak</th></tr></thead><tbody><tr class=""><td class="">iss</td><td class="">Issuer</td><td class="">ใครออก token</td><td class="fill">ตรวจด้วย issuer</td></tr><tr class=""><td class="">sub</td><td class="">Subject</td><td class="">token นี้เป็นของใคร (user id)</td><td class="fill">required · req.user.sub</td></tr><tr class=""><td class="">aud</td><td class="">Audience</td><td class="">token นี้ออกให้ใช้กับใคร (API ไหน)</td><td class="fill">ตรวจด้วย audience</td></tr><tr class=""><td class="">exp</td><td class="">Expiration</td><td class="">หมดอายุเมื่อไร</td><td class="fill">required</td></tr><tr class=""><td class="">nbf</td><td class="">Not Before</td><td class="">ห้ามใช้ก่อนเวลานี้</td><td class="">—</td></tr><tr class=""><td class="">iat</td><td class="">Issued At</td><td class="">ออกเมื่อไร</td><td class="fill">required</td></tr><tr class=""><td class="">jti</td><td class="">JWT ID</td><td class="">id ไม่ซ้ำของ token</td><td class="">—</td></tr></tbody></table></div></div><p class="note">เหลือง = claim ที่ <code>jwtVerify</code> ในสไลด์ 17 ตรวจ (issuer, audience, requiredClaims: sub, exp, iat)</p><ul><li>When building a JWT, we can put in any <strong>custom claims</strong> we wish (ใส่ claim เองได้) เช่น ในแล็บมี <code>preferred_username</code>, <code>name</code>, <code>email</code>, <code>realm_access.roles</code>, <code>typ</code></li><li>รายการ 7 ตัวคือ claim ที่ <strong>สงวนไว้</strong> ทั้งชื่อ key และชนิดของค่า</li></ul></section><section class="part" id="h"><div class="ph"><span class="tag">Part H</span><h2>How do JSON Web Tokens work? · Token Lifecycle</h2><span class="src">slide 12–13</span></div><ul><li>เมื่อผู้ใช้ login สำเร็จ จะได้ JWT กลับมา · <strong>tokens are credentials</strong> ต้องระวังเรื่องความปลอดภัย และ <strong>ไม่ควรเก็บ token นานเกินจำเป็น</strong></li><li>ทุกครั้งที่เรียก protected route/resource ให้ส่ง JWT ใน <strong>Authorization header</strong> แบบ <strong>Bearer schema</strong></li></ul><div class="codebox"><div class="bar"><span>HTTP header</span><button type="button">Copy</button></div><pre><code>Authorization: Bearer &lt;token&gt;</code></pre></div><h3>Token Lifecycle<span class="src">slide 13</span></h3><div class="flow"><span class="b hot">Issue<small>สร้าง token เมื่อ login สำเร็จ</small></span><span class="a">→</span><span class="b ">Validate<small>ทุก request แนบ token มาให้ตรวจ</small></span><span class="a">→</span><span class="b ">Renew<small>refresh token ออก access token ใหม่</small></span><span class="a">→</span><span class="b red">Revoke<small>ยกเลิกเมื่อ logout หรือถูกขโมย</small></span></div><div class="q"><div class="en">Issue: Token created upon successful login. · Validate: Each request includes token for verification. · Renew: Refresh token issues new access token. · Revoke: Invalidate token upon logout or compromise.</div><div class="th">จำ 4 คำเรียงลำดับ: <strong>Issue → Validate → Renew → Revoke</strong></div></div></section><section class="part" id="i"><div class="ph"><span class="tag">Part I</span><h2>Practices: authenticate middleware + Keycloak</h2><span class="src">slide 14–21</span></div><h3>authenticate.js (1): เตรียม public keys<span class="src">slide 15</span></h3><div class="codebox"><div class="bar"><span>authenticate.js (1)</span><button type="button">Copy</button></div><pre><code>import &#x27;dotenv/config&#x27;
+import { createRemoteJWKSet, jwtVerify, errors } from &#x27;jose&#x27;;
+
+const issuer = process.env.KEYCLOAK_ISSUER;           <span class="c">// https://lemur-12.cloud-iam.com/auth/realms/kt-deployment</span>
+const audience = process.env.KEYCLOAK_API_AUDIENCE;  <span class="c">// express-api</span>
+if (!issuer || !audience) {
+  throw new Error(&#x27;Set KEYCLOAK_ISSUER and KEYCLOAK_API_AUDIENCE in .env&#x27;);
+}
+
+<span class="c">// Keycloak publishes public keys as JSON (JWKS). No client secret is needed.</span>
+const publicKeyUrl = new URL(`${issuer}/protocol/openid-connect/certs`);
+
+<span class="c">// This creates a resolver; the first verification triggers an HTTP GET.</span>
+<span class="c">// jose caches the keys and selects the matching key using the JWT header&#x27;s kid.</span>
+<span class="c">// Keep this OUTSIDE the middleware so requests share the cache.</span>
+const publicKeys = <span class="hl">createRemoteJWKSet(publicKeyUrl)</span>;</code></pre></div><p class="note">ค่า issuer และ audience ที่สไลด์ชี้ด้วยลูกศร ใส่เป็น comment ในโค้ดด้านบน · ไลบรารีที่ใช้คือ <strong>jose</strong></p><h3>authenticate.js (2): อ่าน Authorization header<span class="src">slide 16</span></h3><div class="codebox"><div class="bar"><span>authenticate.js (2)</span><button type="button">Copy</button></div><pre><code>export async function authenticate (req, res, next) {
+  <span class="c">// 1. Example: Authorization: Bearer eyJ...</span>
+  const header = req.get(&#x27;Authorization&#x27;);
+  if (!header) {
+    res.set(&#x27;WWW-Authenticate&#x27;, &#x27;Bearer&#x27;);
+    return res.status(401).json({ message: &#x27;Authorization header is required&#x27; });
+  }
+
+  <span class="c">// 2. Read the scheme and token with plain string operations.</span>
+  const parts = header.trim().split(&#x27; &#x27;).filter(part =&gt; part !== &#x27;&#x27;);
+  if (parts.length !== 2 || parts[0].toLowerCase() !== &#x27;bearer&#x27;) {
+    res.set(&#x27;WWW-Authenticate&#x27;, &#x27;Bearer error=&quot;invalid_token&quot;&#x27;);
+    return res.status(401).json({ message: &#x27;Use Authorization: Bearer &lt;access_token&gt;&#x27; });
+  }
+  const token = parts[1];</code></pre></div><h3>authenticate.js (3)–(4): ตรวจลายเซ็นและจัดการ error<span class="src">slide 17–18</span></h3><div class="codebox"><div class="bar"><span>authenticate.js (3)–(4)</span><button type="button">Copy</button></div><pre><code>  <span class="c">// 3. Obtain the public key and verify signature, issuer, audience and time.</span>
+  try {
+    const { payload } = await jwtVerify(token, publicKeys, {
+        issuer, audience, algorithms: [&#x27;RS256&#x27;], requiredClaims: [&#x27;sub&#x27;, &#x27;exp&#x27;, &#x27;iat&#x27;], clockTolerance: 5,
+    });
+    if (payload.typ !== &#x27;Bearer&#x27;) {
+       res.set(&#x27;WWW-Authenticate&#x27;, &#x27;Bearer error=&quot;invalid_token&quot;&#x27;);
+       return res.status(401).json({ message: &#x27;An access token is required&#x27; });
+    }
+    <span class="c">// 4. Only expose claims after verification succeeds.</span>
+    <span class="hl">req.user = payload;</span>
+  } catch (error) {
+     if (error instanceof errors.JWKSTimeout || !(error instanceof errors.JOSEError)
+         || error.code === &#x27;ERR_JWKS_INVALID&#x27; || error.code === &#x27;ERR_JWK_INVALID&#x27;) {
+        return <span class="hl">res.status(503)</span>.json({ message: &#x27;Unable to obtain verification keys&#x27; });
+     }
+     res.set(&#x27;WWW-Authenticate&#x27;, &#x27;Bearer error=&quot;invalid_token&quot;&#x27;);
+     return res.status(401).json({ message: &#x27;Invalid or expired access token&#x27; });
+  }
+
+  <span class="c">// 5. Continue to the protected route.</span>
+  next();
+}</code></pre></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>option ของ jwtVerify</th><th>ตรวจอะไร</th></tr></thead><tbody><tr class=""><td><code>publicKeys</code></td><td>ลายเซ็น (เลือก key ตาม kid จาก JWKS)</td></tr><tr class=""><td><code>issuer</code></td><td>claim <code>iss</code> ต้องตรง</td></tr><tr class=""><td><code>audience</code></td><td>claim <code>aud</code> ต้องตรง (express-api)</td></tr><tr class=""><td><code>algorithms: ['RS256']</code></td><td>ยอมรับเฉพาะ RS256</td></tr><tr class=""><td><code>requiredClaims: ['sub','exp','iat']</code></td><td>ต้องมี 3 claims นี้</td></tr><tr class=""><td><code>clockTolerance: 5</code></td><td>ยอมให้นาฬิกาคลาดได้ 5 วินาทีตอนเช็กเวลา (exp/nbf)</td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">ผลของ authenticate ในแต่ละสถานการณ์</span><span class="d">สรุปจากโค้ดสไลด์ 16–18</span></div><div class="tw"><table class="rel"><thead><tr><th>สถานการณ์</th><th>status</th><th>message</th><th>WWW-Authenticate</th></tr></thead><tbody><tr class="bad"><td class="">ไม่มี Authorization header</td><td class=" n">401</td><td class="">Authorization header is required</td><td class="">Bearer</td></tr><tr class="bad"><td class="">รูปแบบผิด เช่น &quot;Token abc&quot; หรือมีหลายช่องว่างแปลก ๆ</td><td class=" n">401</td><td class="">Use Authorization: Bearer &lt;access_token&gt;</td><td class="">Bearer error=&quot;invalid_token&quot;</td></tr><tr class="bad"><td class="">ลายเซ็นผิด / หมดอายุ / iss-aud ไม่ตรง</td><td class=" n">401</td><td class="">Invalid or expired access token</td><td class="">Bearer error=&quot;invalid_token&quot;</td></tr><tr class="bad"><td class="">ผ่าน verify แต่ payload.typ ไม่ใช่ Bearer</td><td class=" n">401</td><td class="">An access token is required</td><td class="">Bearer error=&quot;invalid_token&quot;</td></tr><tr class=""><td class="">ดึง keys ไม่ได้ (JWKS timeout/invalid, error อื่นที่ไม่ใช่ JOSE)</td><td class="fill">503</td><td class="">Unable to obtain verification keys</td><td class="">—</td></tr><tr class="ok"><td class="">ผ่านทั้งหมด</td><td class="">→ next()</td><td class="">req.user = payload</td><td class="">—</td></tr></tbody></table></div></div><p class="note">503 = ฝั่งเราติดต่อ Keycloak ไม่ได้ (ไม่ใช่ความผิดของ client) จึงไม่ใช้ 401</p><div class="card"><div class="card-h"><span class="t">การ cache public keys</span><span class="d">ข้อมูลจากกล่องเขียวในสไลด์ 17</span></div><div class="tw"><table class="rel"><thead><tr><th>request</th><th>สิ่งที่เกิดขึ้น</th></tr></thead><tbody><tr class=""><td class="">Request 1</td><td class="fill">ยังไม่มี keys → GET Keycloak → เก็บ cache → ตรวจ token</td></tr><tr class=""><td class="">Request 2</td><td class="">ใช้ cached key → ตรวจ token</td></tr><tr class=""><td class="">Request 3</td><td class="">ใช้ cached key → ตรวจ token</td></tr></tbody></table></div></div><p class="note">เพราะสร้าง <code>publicKeys</code> ไว้ <strong>นอก</strong> middleware ทุก request จึงใช้ cache ร่วมกัน</p><div class="extra"><span class="lb">ส่วนเสริม</span><p>Keycloak ใส่ claim <code>typ</code> ในโทเค็นแต่ละชนิดต่างกัน เช่น access token เป็น <code>"Bearer"</code> ส่วน ID token เป็น <code>"ID"</code> การเช็ก <code>payload.typ !== 'Bearer'</code> จึงกันไม่ให้ใครเอา ID token มาใช้เรียก API แทน access token</p></div><h3>app.js (1)–(2): public กับ protected route<span class="src">slide 19–20</span></h3><div class="codebox"><div class="bar"><span>app.js (1)–(2)</span><button type="button">Copy</button></div><pre><code>import express from &#x27;express&#x27;;
+import { authenticate } from &#x27;./authenticate.js&#x27;;
+
+<span class="c">// Public endpoint: no token required.</span>
+app.get(&#x27;/public&#x27;, (req, res) =&gt; {
+  res.json({ message: &#x27;Anyone can call this endpoint&#x27; });
+});
+
+<span class="c">// Protected endpoint: authenticate runs before the route handler.</span>
+app.get(&#x27;/me&#x27;, <span class="hl">authenticate,</span> (req, res) =&gt; {
+    res.set(&#x27;Cache-Control&#x27;, &#x27;no-store&#x27;);
+    res.json({
+      id: req.user.sub,
+      username: req.user.preferred_username,
+      name: req.user.name,
+      email: req.user.email,
+    });
+});
+
+app.get(&#x27;/orders&#x27;, <span class="hl">authenticate,</span> (req, res) =&gt; {
+    res.set(&#x27;Cache-Control&#x27;, &#x27;no-store&#x27;);
+    res.json({
+        message: &#x27;Demo data only; authentication is not an ownership check&#x27;,
+        requestedBy: req.user.sub,
+        orders: [{ id: 1, product: &#x27;Notebook&#x27;, quantity: 2 }],
+    });
+});</code></pre></div><ul><li>ใส่ <code>authenticate</code> เป็น middleware ก่อน handler → route นั้นกลายเป็น protected</li><li>หลังผ่าน authenticate อ่านข้อมูลผู้ใช้จาก <code>req.user</code> (เช่น <code>sub</code>, <code>preferred_username</code>)</li><li><code>Cache-Control: no-store</code> = ห้าม cache response ที่เป็นข้อมูลส่วนตัว</li><li>ข้อความ <em>"authentication is not an ownership check"</em>: login แล้วไม่ได้แปลว่าเป็นเจ้าของข้อมูลนั้น ต้องตรวจสิทธิ์เพิ่ม (Authorization)</li></ul><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>สไลด์ 19 เขียน <code>from '. /authenticate.js'</code> มีช่องว่างเกิน ที่ถูกคือ <code>'./authenticate.js'</code> · สไลด์ 17 ใช้เครื่องหมายคำพูดโค้ง <code>'RS256’</code> ถ้าพิมพ์ตามจะ error ต้องเป็น <code>'RS256'</code></div></div><h3>KeyCloak Direct Access using Postman<span class="src">slide 21</span></h3><p><strong>Method:</strong> POST · <strong>URL:</strong> <code>https://lemur-12.cloud-iam.com/auth/realms/kt-deployment/protocol/openid-connect/token</code> · <strong>Body:</strong> x-www-form-urlencoded</p><div class="card"><div class="card-h"><span class="t">Body (x-www-form-urlencoded)</span><span class="d">ข้อมูลจากสไลด์ 21</span></div><div class="tw"><table class="rel"><thead><tr><th>Key</th><th>Value</th></tr></thead><tbody><tr class=""><td class="">grant_type</td><td class="">password</td></tr><tr class=""><td class="">client_id</td><td class="">express-spa</td></tr><tr class=""><td class="">username</td><td class="">student-01</td></tr><tr class=""><td class="">password</td><td class="">รหัสผ่านปัจจุบันของผู้ใช้</td></tr><tr class=""><td class="">scope</td><td class="">openid profile email</td></tr></tbody></table></div></div><div class="extra"><span class="lb">ส่วนเสริม</span><p>response จาก Keycloak เป็น JSON ที่มี <code>access_token</code>, <code>expires_in</code>, <code>refresh_token</code>, <code>token_type: "Bearer"</code> ฯลฯ เอา <code>access_token</code> ไปใส่ header <code>Authorization: Bearer …</code> เพื่อเรียก <code>/me</code> · grant_type <code>password</code> ใช้ทดสอบใน Postman เท่านั้น แอปจริงใช้ flow ใน Part B</p></div></section><section class="part" id="j"><div class="ph"><span class="tag">Part J</span><h2>Authorization: models & authorize middleware</h2><span class="src">slide 22–27</span></div><div class="grid2"><div class="box"><h4>Authentication</h4>"Who are you?" — คุณคือใคร<br><span class="note">ตรวจ token → <code>req.user</code></span></div><div class="box"><h4>Authorization</h4>"What are you allowed to do?" — คุณทำอะไรได้บ้าง<br><span class="note">ตรวจ role/permission</span></div></div><div class="q"><div class="en">Determines what actions a user is allowed to perform · Comes after authentication</div><div class="th">Authorization กำหนดว่าผู้ใช้ทำอะไรได้ และ <strong>เกิดหลัง authentication เสมอ</strong></div></div><h3>Common Authorization Models<span class="src">slide 23</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Model</th><th>หลักการ</th><th>ตัวอย่างในสไลด์</th></tr></thead><tbody><tr class=""><td><strong>RBAC</strong><br>Role-Based Access Control</td><td>ผู้ใช้ได้ <strong>role</strong> แต่ละ role มี permission ที่กำหนดไว้ล่วงหน้า (predefined) · User → Role → Permissions · ระบบตรวจตาม role</td><td>admin, user, editor</td></tr><tr class=""><td><strong>PBAC</strong><br>Permission-Based Access Control</td><td>ผู้ใช้มี <strong>permission เฉพาะ</strong> แบบละเอียด (fine-grained)</td><td><code>book:create</code>, <code>book:delete</code>, <code>order:view</code>, <code>user:update</code></td></tr><tr class=""><td><strong>ABAC</strong><br>Attribute-Based Access Control</td><td>ใช้ <strong>attributes</strong> ของ user, resource, environment และ <strong>Policy Rule</strong></td><td>ALLOW if user.department == "Finance" AND resource.type == "Invoice" AND request.time &lt; 6pm</td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">ประเมิน ABAC policy จากสไลด์</span><span class="d">คำอธิบายเพิ่ม · request สมมติ</span></div><div class="tw"><table class="rel"><thead><tr><th>user.department</th><th>resource.type</th><th>request.time</th><th>ผล</th></tr></thead><tbody><tr class=""><td class="">Finance</td><td class="">Invoice</td><td class="">14:00</td><td class="ok">ALLOW</td></tr><tr class=""><td class="bad">HR</td><td class="">Invoice</td><td class="">14:00</td><td class="bad">DENY</td></tr><tr class=""><td class="">Finance</td><td class="">Invoice</td><td class="bad">19:30</td><td class="bad">DENY</td></tr></tbody></table></div></div><p class="note">ทุกเงื่อนไขเชื่อมด้วย AND ข้อใดข้อหนึ่งไม่ผ่าน (แดง) → ปฏิเสธ</p><h3>Why Use JWT with Role-Based Authorization?<span class="src">slide 24</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>ข้อดี</th><th>ความหมาย</th></tr></thead><tbody><tr class=""><td>Stateless &amp; Scalable</td><td>No server-side sessions required. ไม่ต้องเก็บ session ที่ server</td></tr><tr class=""><td>Fine-Grained Access Control</td><td>แยกสิทธิ์ตาม role ต่างกัน (USER, ADMIN)</td></tr><tr class=""><td>Secure</td><td>Signed &amp; expired tokens prevent misuse. มีลายเซ็นและหมดอายุ</td></tr><tr class=""><td>Microservices Ready</td><td>Can be shared across services. ใช้ token เดียวกับหลาย service</td></tr></tbody></table></div></div><h3>JWT Authentication + Role-Based Access Flow<span class="src">slide 25</span></h3><ol class="steps"><li><div><b>User logs in</b>ส่ง username &amp; password</div></li><li><div><b>Backend validates credentials</b>สร้าง JWT ที่มี roles</div></li><li><div><b>Client stores JWT</b>เช่น HttpOnly cookie, localStorage</div></li><li><div><b>Client sends JWT</b>API ใช้ role-based authorization</div></li><li><div><b>Backend verifies JWT</b>อนุญาตหรือปฏิเสธตาม roles</div></li></ol><h3>Authorization middleware: authorize.js<span class="src">slide 26</span></h3><div class="codebox"><div class="bar"><span>authorize.js</span><button type="button">Copy</button></div><pre><code>export function authorize(...allowedRoles) {
+  return function (req, res, next) {
+    <span class="c">// ต้องผ่าน authenticate ก่อน</span>
+    if (!req.user) {
+      return res.status(401).json({
+        message: &#x27;Authentication is required&#x27;,
+      });
+    }
+
+    const userRoles = req.user.realm_access?.roles ?? [];
+
+    <span class="c">// มี role อย่างน้อยหนึ่งตัวที่ endpoint อนุญาต</span>
+    const hasPermission = <span class="hl">allowedRoles.some</span>(role =&gt;
+      userRoles.includes(role)
+    );
+
+    if (!hasPermission) {
+      return <span class="hl">res.status(403)</span>.json({
+        message: &#x27;You do not have permission&#x27;,
+      });
+    }
+
+    next();
+  };
+}</code></pre></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>ส่วนของโค้ด</th><th>ความหมาย</th></tr></thead><tbody><tr class=""><td><code>authorize(...allowedRoles)</code></td><td>rest parameter รับ role ได้หลายตัว แล้ว <strong>คืนฟังก์ชัน middleware</strong> (middleware factory)</td></tr><tr class=""><td><code>if (!req.user) → 401</code></td><td>ยังไม่ผ่าน authenticate = ยังไม่รู้ว่าเป็นใคร</td></tr><tr class=""><td><code>req.user.realm_access?.roles ?? []</code></td><td>role ของ Keycloak อยู่ที่ <code>realm_access.roles</code> · <code>?.</code> กันพังถ้าไม่มี · <code>?? []</code> ใช้ array ว่างแทน</td></tr><tr class=""><td><code>allowedRoles.some(role =&gt; userRoles.includes(role))</code></td><td>มี role ที่อนุญาต <strong>อย่างน้อย 1 ตัว</strong> ก็ผ่าน (OR)</td></tr><tr class=""><td><code>if (!hasPermission) → 403</code></td><td>รู้ว่าเป็นใคร แต่ไม่มีสิทธิ์</td></tr></tbody></table></div></div><div class="q"><div class="en">401 Unauthorized vs 403 Forbidden</div><div class="th"><strong>401</strong> = ยังพิสูจน์ตัวตนไม่ผ่าน (ไม่มี/ผิด/หมดอายุ token) · <strong>403</strong> = พิสูจน์ตัวตนแล้ว แต่ <strong>ไม่มีสิทธิ์</strong></div></div><h3>app.js (3): ใช้ authenticate + authorize<span class="src">slide 27</span></h3><div class="codebox"><div class="bar"><span>app.js (3)</span><button type="button">Copy</button></div><pre><code>import { authorize } from &#x27;./authorize.js&#x27;;
+
+<span class="c">// ต้องมี role student หรือ teacher</span>
+app.get(&#x27;/courses&#x27;,
+  authenticate,
+  authorize(&#x27;student&#x27;, &#x27;teacher&#x27;),
+  (req, res) =&gt; {
+    res.json({ courses: [&#x27;Node.js&#x27;, &#x27;Express&#x27;] });
+  }
+);
+
+<span class="c">// ต้องมี role admin</span>
+app.get(&#x27;/admin/report&#x27;,
+  authenticate,
+  authorize(&#x27;admin&#x27;),
+  (req, res) =&gt; {
+    res.json({ message: &#x27;Administrative report&#x27; });
+  }
+);</code></pre></div><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>สไลด์เขียน <code>app.get '/courses',</code> ขาดวงเล็บเปิด ที่ถูกคือ <code>app.get('/courses',</code> (แก้ในโค้ดด้านบนแล้ว) · ลำดับต้องเป็น <code>authenticate</code> ก่อน <code>authorize</code> เสมอ</div></div><div class="card"><div class="card-h"><span class="t">ผลการเรียกแต่ละ endpoint</span><span class="d">คำอธิบายเพิ่มจากโค้ดสไลด์ 19–27 · สมมติแต่ละคนมี role เดียว</span></div><div class="tw"><table class="rel"><thead><tr><th>endpoint</th><th>ไม่มี token</th><th>token หมดอายุ</th><th>student</th><th>teacher</th><th>admin</th></tr></thead><tbody><tr class=""><td class="">GET /public</td><td class="ok">200</td><td class="ok">200</td><td class="ok">200</td><td class="ok">200</td><td class="ok">200</td></tr><tr class=""><td class="">GET /me</td><td class="bad">401</td><td class="bad">401</td><td class="ok">200</td><td class="ok">200</td><td class="ok">200</td></tr><tr class=""><td class="">GET /orders</td><td class="bad">401</td><td class="bad">401</td><td class="ok">200</td><td class="ok">200</td><td class="ok">200</td></tr><tr class=""><td class="">GET /courses</td><td class="bad">401</td><td class="bad">401</td><td class="ok">200</td><td class="ok">200</td><td class="fill">403</td></tr><tr class=""><td class="">GET /admin/report</td><td class="bad">401</td><td class="bad">401</td><td class="fill">403</td><td class="fill">403</td><td class="ok">200</td></tr></tbody></table></div></div><p class="note">แดง 401 = authenticate ตีกลับ · เหลือง 403 = ผ่าน authenticate แต่ authorize ตีกลับ · admin ที่ไม่มี role student/teacher ก็เข้า /courses ไม่ได้</p></section><section class="part" id="sum"><div class="ph"><span class="tag">สรุป</span><h2>ภาพรวมทั้งบท</h2></div><p>ผู้ใช้ login ที่ <strong>Authentication Server</strong> (Keycloak) ได้ <strong>access token</strong> (JWT, เซ็นด้วย private key แบบ RS256) แล้วแนบ <code>Authorization: Bearer</code> มาที่ API · <code>authenticate</code> ดึง public key จาก <strong>JWKS</strong> (cache ไว้) ตรวจลายเซ็น + iss/aud/exp → ใส่ <code>req.user</code> · <code>authorize</code> เช็ก role → ผ่านถึง handler · token หมดอายุ → 401 → ใช้ refresh token ขอใหม่</p><div class="flow"><span class="b ">Request + Bearer token</span><span class="a">→</span><span class="b hot">authenticate<small>401 / 503</small></span><span class="a">→</span><span class="b hot">authorize(...roles)<small>401 / 403</small></span><span class="a">→</span><span class="b ">handler → 200</span></div><h3>ต้องจำสำหรับสอบ</h3><ul class="must"><li>JWT = RFC 7519, compact, self-contained, digitally signed · เซ็นด้วย HMAC (secret) หรือ RSA/ECDSA (public/private key)</li><li>Signing = <strong>integrity</strong> · Encryption = <strong>confidentiality</strong></li><li>3 ส่วนคั่นด้วยจุด: Header (typ, alg) · Payload (claims) · Signature</li><li>7 registered claims: iss, sub, aud, exp, nbf, iat, jti · ใส่ custom claim ได้</li><li>ส่ง token: <code>Authorization: Bearer &lt;token&gt;</code> · ไม่เก็บ token นานเกินจำเป็น</li><li>Lifecycle: Issue → Validate → Renew → Revoke</li><li>HS256 = secret key เดียว · RS256 = private เซ็น / public ตรวจ · JWKS + kid ใช้เลือก public key</li><li>Refresh: token หมดอายุ → 401 → ขอ token ใหม่จาก Authentication Server ด้วย refresh token</li><li>401 = ยังยืนยันตัวตนไม่ได้ · 403 = ไม่มีสิทธิ์ · 503 = ดึง verification keys ไม่ได้</li><li>RBAC (role) · PBAC (permission ละเอียด เช่น book:create) · ABAC (attribute + policy rule)</li><li>JWT + RBAC: stateless &amp; scalable, fine-grained, secure, microservices ready</li></ul><h3>Key Terms</h3><div class="terms"><div class="term"><b>JWT</b><span>JSON Web Token มาตรฐาน RFC 7519</span></div><div class="term"><b>claim</b><span>ข้อมูล key-value ใน payload</span></div><div class="term"><b>Bearer</b><span>รูปแบบส่ง token ใน Authorization header</span></div><div class="term"><b>access token</b><span>token สำหรับเรียก API</span></div><div class="term"><b>refresh token</b><span>token สำหรับขอ access token ใหม่</span></div><div class="term"><b>JWKS</b><span>ชุด public keys ที่ Auth Server เผยแพร่</span></div><div class="term"><b>kid</b><span>Key ID ใน header บอกว่าใช้ key ไหน</span></div><div class="term"><b>HS256</b><span>HMAC-SHA256 ใช้ secret key</span></div><div class="term"><b>RS256</b><span>RSA-SHA256 ใช้ public/private key</span></div><div class="term"><b>integrity</b><span>ข้อมูลไม่ถูกแก้</span></div><div class="term"><b>confidentiality</b><span>ข้อมูลเป็นความลับ</span></div><div class="term"><b>Keycloak</b><span>Authentication Server ที่ใช้ในแล็บ</span></div><div class="term"><b>RBAC</b><span>สิทธิ์ตาม role</span></div><div class="term"><b>PBAC</b><span>สิทธิ์ตาม permission</span></div><div class="term"><b>ABAC</b><span>สิทธิ์ตาม attribute + policy</span></div><div class="term"><b>stateless</b><span>ไม่เก็บ session ที่ server</span></div></div></section></main>
+<footer><div class="in">อ้างอิง: <strong>10-INT161-Auth.pdf</strong> (INT161 Basic Backend Development · JWT-based Authentication, 27 สไลด์) · ข้อมูลจากสไลด์: sequence diagram ทั้ง 4 ภาพ, token ตัวอย่างและค่าที่ถอดใน jwt.io, 7 claims, โค้ด authenticate/authorize/app.js, ตาราง Postman, กล่อง cache · คำอธิบายเพิ่ม: การถอด token ตัวที่สอง, ตารางผล 401/403 ตาม role, ตัวอย่าง ABAC · กล่องเส้นประ = ส่วนเสริม</div></footer>
+<script>{
+for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t.tHead&&t.tHead.rows[0].cells[i]?.textContent)||''}
+for(const b of document.querySelectorAll('.codebox button')){b.addEventListener('click',async()=>{const pre=b.closest('.codebox').querySelector('pre');try{await navigator.clipboard.writeText(pre.innerText);b.textContent='คัดลอกแล้ว'}catch(e){b.textContent='คัดลอกไม่ได้'}setTimeout(()=>b.textContent='Copy',1500)})}
+}</script>
+</body></html>

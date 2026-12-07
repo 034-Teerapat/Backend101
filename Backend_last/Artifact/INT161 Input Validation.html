@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INT161 Input Validation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exam-focused study notebook for first-year backend students; Thai prose, English keywords.
+   IDEA: a lab manual page from a backend course: request flows, relation cards, code listings with margin notes.
+   PICTURE: each Part carries its own working figure: tables of real rows, sequence lanes, token strips.
+   COLOUR and TYPE: deep indigo header band, coral accent, semantic red/green/yellow cells; Bai Jamjuree + IBM Plex Sans Thai + Plex Mono.
+   LAYOUT: single 1080px column, sticky section row above 900px, tables scroll inside their own cards. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#13111a);--ink:light-dark(#1c1a24,#ebe9f3);--mute:light-dark(#5e5a6e,#aaa6bb);
+--line:light-dark(#e4e1ec,#302c3e);--panel:light-dark(#f5f3fa,#1c1a26);--pri:light-dark(#3a2a8c,#b2a6ff);
+--band:#271b66;--acc:light-dark(#d9431f,#ff8466);--code:#1d1a2b;--codeink:#e9e6f5;
+--bad:light-dark(#fde2de,#4b1f1b);--badink:light-dark(#a8231a,#ffb3a8);--ok:light-dark(#dcf2e2,#173822);--okink:light-dark(#1b6a35,#93dcaa);
+--fill:light-dark(#fff1bd,#4a3c0e);--rep:light-dark(#e7e2ff,#2e2656)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 "IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Bai Jamjuree","IBM Plex Sans Thai",sans-serif;line-height:1.2;text-wrap:balance;margin:0}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+code{font-size:.9em;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 .3em;overflow-wrap:anywhere}
+a{color:var(--pri)}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* hero */
+.hero{background:var(--band);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) 26px}
+.hero .in{max-width:1080px;margin:auto;display:grid;gap:14px}
+.hero .crumb{font-size:14px;opacity:.8}
+.hero h1{font-size:clamp(32px,5.4vw,50px);font-weight:700}
+.hero p{margin:0;max-width:62ch;opacity:.92}
+.hero .chips{display:flex;flex-wrap:wrap;gap:8px}
+.hero .chips span{border:1px solid #ffffff55;border-radius:99px;padding:2px 12px;font-size:14px}
+.hero .chips .hot{background:#ff8466;border-color:#ff8466;color:#2a0e05;font-weight:600}
+.exam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:6px}
+.exam div{background:#ffffff14;border:1px solid #ffffff2e;border-radius:10px;padding:10px 14px;font-size:14.5px;line-height:1.5}
+.exam b{display:block;font-family:"Bai Jamjuree",sans-serif;font-size:15.5px;color:#ffd2c5}
+.set{display:flex;flex-wrap:wrap;gap:8px;font-size:14px}
+.set a{color:#fff;background:#ffffff1f;border-radius:8px;padding:4px 10px;text-decoration:none}
+.set a.on{background:#fff;color:var(--band);font-weight:600}
+/* toc */
+.toc{background:var(--panel);border-bottom:1px solid var(--line)}
+.toc .scroll{max-width:1080px;margin:auto;display:flex;gap:6px;padding:10px max(5vw,16px);overflow-x:auto;white-space:nowrap}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.toc a b{color:var(--acc);margin-right:4px}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+main{max-width:1080px;margin:auto;padding:0 max(5vw,16px) 40px}
+section.part{padding-top:44px}
+.ph{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
+.ph .tag{font-family:"Bai Jamjuree",sans-serif;color:var(--acc);font-weight:700;font-size:15px}
+.ph h2{font-size:clamp(25px,3.4vw,32px)}
+.src{font:13px "IBM Plex Mono",monospace;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 7px;white-space:nowrap}
+h3{font-size:21px;margin:30px 0 8px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+h4{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}ul,ol{margin:8px 0;padding-inline-start:1.4em}li{margin:3px 0}
+strong{color:var(--pri)}
+.lead{font-size:17.5px}
+/* quote */
+.q{border-left:4px solid var(--pri);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0}
+.q .en{font:14.5px/1.6 "IBM Plex Mono",monospace;color:var(--ink)}
+.q .th{margin-top:6px;color:var(--mute);font-size:15.5px}
+.extra{border:2px dashed var(--pri);border-radius:12px;padding:12px 16px;margin:16px 0;position:relative}
+.extra>.lb,.fix>.lb{display:inline-block;font:600 13px "Bai Jamjuree",sans-serif;border-radius:6px;padding:1px 9px;margin-bottom:4px}
+.extra>.lb{background:var(--pri);color:var(--bg)}
+.fix{border:1px solid var(--badink);background:var(--bad);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:15.5px}
+.fix>.lb{background:var(--badink);color:var(--bg)}
+.note{font-size:14.5px;color:var(--mute);margin:6px 2px 0}
+.note::before{content:"↳ ";color:var(--acc)}
+/* relation card */
+.card{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0;background:var(--bg)}
+.card-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:9px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.card-h .t{font:600 15.5px "IBM Plex Mono",monospace}
+.card-h .d{font-size:13.5px;color:var(--mute)}
+.card-h .sm{font-size:12.5px;color:var(--acc);font-weight:600}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel);white-space:nowrap}
+table.rel td{font-family:"IBM Plex Mono",monospace;font-size:13.5px;white-space:nowrap}
+table.rel td.n{text-align:right}
+.chip{display:inline-block;font:600 10.5px "IBM Plex Mono",monospace;border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:2px;background:var(--line);color:var(--mute)}
+.chip.pk{background:#f5b700;color:#2b1d00}.chip.fk{background:#5b8def;color:#fff}.chip.uk{background:#9a6bd8;color:#fff}.chip.nn{background:#6b7280;color:#fff}.chip.op{background:transparent;border:1px solid var(--mute)}
+td.null{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px);color:var(--mute);font-style:italic}
+tr.bad td,td.bad{background:var(--bad);color:var(--badink)}
+tr.ok td,td.ok{background:var(--ok);color:var(--okink)}
+td.fill{background:var(--fill)}
+tr.del td{text-decoration:line-through;opacity:.55}
+tr.rep td:first-child{box-shadow:inset 4px 0 var(--pri)}
+tr.dim td{opacity:.45}
+td.skp{opacity:.5;text-decoration:line-through}
+td.mk{text-align:center;font-weight:700}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.pair>.arw{font:700 26px "Bai Jamjuree";color:var(--acc);text-align:center}
+@media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}.pair>.arw{transform:rotate(90deg)}}
+/* code */
+.codebox{margin:14px 0;border-radius:12px;overflow:hidden;background:var(--code);color:var(--codeink)}
+.codebox .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 14px;background:#ffffff10;font:13px "IBM Plex Mono",monospace;color:#bdb8d6}
+.codebox button{font:13px "IBM Plex Sans Thai";background:#ffffff1c;color:#fff;border:0;border-radius:6px;padding:6px 12px;min-height:34px;cursor:pointer}
+.codebox button:focus-visible{outline:2px solid #ff8466}
+.codebox pre{margin:0;padding:12px 16px 14px;font-size:13.5px;line-height:1.6;overflow-x:auto}
+.codebox .c{color:#8f89ad;font-style:italic}.codebox .hl{background:#ff846633;border-radius:3px}
+/* tables of text */
+.cmp td{font-size:14.5px}.cmp td:first-child{font-weight:600}
+.cmp .mono,.cmp code{font-size:13px}
+/* flow & steps */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.flow .b{border:1.5px solid var(--pri);border-radius:9px;padding:6px 12px;background:var(--bg);font-size:14.5px;line-height:1.35}
+.flow .b small{display:block;color:var(--mute);font-size:12.5px}
+.flow .b.hot{background:var(--pri);color:var(--bg)}.flow .b.hot small{color:inherit;opacity:.8}
+.flow .b.red{border-color:var(--badink);background:var(--bad);color:var(--badink)}
+.flow .a{color:var(--acc);font-weight:700}
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:0}
+.steps>li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pri);color:var(--bg);font:700 15px "Bai Jamjuree"}
+.steps>li b{display:block}
+/* sequence */
+.seq{position:relative;display:grid;border:1px solid var(--line);border-radius:12px;padding:12px 6px 14px;margin:14px 0;row-gap:4px;background:var(--bg)}
+.seq .life{position:absolute;top:14px;bottom:14px;width:0;border-left:1.5px dashed var(--line)}
+.seq .act{position:relative;z-index:1;margin:0 4px 10px;text-align:center;font:600 13px/1.25 "Bai Jamjuree";background:var(--panel);border:1.5px solid var(--pri);border-radius:8px;padding:7px 4px}
+.seq .msg{position:relative;z-index:1;padding:6px 0 12px}
+.seq .msg .ln{position:absolute;bottom:5px;height:0;border-top:2px solid var(--ink)}
+.seq .msg.dash .ln{border-top-style:dashed;border-color:var(--mute)}
+.seq .msg .ln::after{content:"";position:absolute;top:-7px;border:6px solid transparent}
+.seq .msg.r .ln::after{right:-2px;border-left:9px solid var(--ink)}
+.seq .msg.l .ln::after{left:-2px;border-right:9px solid var(--ink)}
+.seq .msg.dash.r .ln::after{border-left-color:var(--mute)}.seq .msg.dash.l .ln::after{border-right-color:var(--mute)}
+.seq .msg .lab{display:block;position:relative;text-align:center;font-size:13px;line-height:1.3;padding:0 6px;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.seq .msg .lab i{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#fff;font:700 11px "Bai Jamjuree";margin-right:4px;padding:0 4px;text-shadow:none}
+.seq .nt{position:relative;z-index:1;margin:4px 2px;border:1.5px solid var(--okink);background:var(--ok);color:var(--okink);border-radius:8px;font-size:12.5px;line-height:1.35;padding:5px 7px;text-align:center}
+@media(max-width:600px){.seq .act{font-size:11px;padding:6px 2px}.seq .msg .lab{font-size:11.5px}}
+/* misc */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--bg)}
+.box h4{margin-top:0}
+.layers{display:grid;gap:8px;margin:14px 0}
+.layers .L{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px}
+.layers .L.hot{border-color:var(--acc);background:var(--panel)}
+.layers .L b{font-family:"Bai Jamjuree"}.layers .L span{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.layers .L{grid-template-columns:minmax(0,1fr)}}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.term{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--panel)}
+.term b{display:block;font:600 14.5px "IBM Plex Mono",monospace;color:var(--pri)}.term span{font-size:14px;color:var(--mute)}
+.must li{margin:6px 0}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:20px max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+footer .in{max-width:1080px;margin:auto}
+@media(max-width:600px){body{font-size:16px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;white-space:normal;font-weight:600;color:var(--mute)}.stack td:empty{display:none}}
+</style></head><body>
+<header class="hero"><div class="in">
+<div class="set">ชุดติว INT161: <a class="" href="https://claude.ai/artifact/JES8K8T5RXbHUUwRmtu2zL">08 · Prisma ORM</a><a class="" href="https://claude.ai/artifact/Q5tRGQQP3cNCdco8NYWhNi">13 · Filtering & Pagination</a><a class="" href="https://claude.ai/artifact/RjDShe8wLdPM2HbKohyLXe">10 · JWT Auth</a><a class="on" href="https://claude.ai/artifact/CDB1S1BpMxWsh6nHV5H8Zd">11 · Input Validation</a></div>
+<div class="crumb">INT161 Basic Backend Development · บทที่ 11</div>
+<h1>Input Validation ด้วย Zod</h1>
+<p>ติวจากสไลด์ "RESTful API: Input Validation" ครบ 21 สไลด์: เหตุผลที่ต้อง validate, Zod (parse, coerce, refine, strictObject), validate middleware, status code และโครง Exception Handler</p>
+<div class="chips"><span class="">21 สไลด์</span><span class="hot">ออกทั้ง MCQ + ปฏิบัติ</span><span class="">Zod</span></div>
+<div class="exam">
+<div><b>MCQ · 55 ข้อ / 60 นาที</b>เฉลี่ย ≈ 65 วินาทีต่อข้อ · Close book · ข้อไหนคิดเกิน 1 นาทีให้ข้ามก่อน แล้วเหลือ ~10 นาทีกลับมาทวน <i style="opacity:.75">(ส่วนเสริม: วิธีแบ่งเวลา)</i></div>
+<div><b>ภาคปฏิบัติ</b>Prisma (Pagination, Filtering, Relations) + Input Validation + Exception Handler · ได้ Project Template ที่มี Express, MySQL2 + Adapter, Prisma, Zod</div>
+<div><b>หน้านี้ออกสอบส่วนไหน</b>MCQ หัวข้อ Input Validations + ภาคปฏิบัติ (Validation, Exception Handler)</div>
+</div></div></header>
+<nav class="toc"><div class="scroll"><a href="#a"><b>A</b>ภาพรวม</a><a href="#b"><b>B</b>What/Why</a><a href="#c"><b>C</b>Problem</a><a href="#d"><b>D</b>Lifecycle</a><a href="#e"><b>E</b>Libraries</a><a href="#f"><b>F</b>parse/safeParse</a><a href="#g"><b>G</b>Schema</a><a href="#h"><b>H</b>strictObject</a><a href="#i"><b>I</b>Built-ins</a><a href="#j"><b>J</b>coerce</a><a href="#k"><b>K</b>refine</a><a href="#l"><b>L</b>Middleware</a><a href="#m"><b>M</b>Router</a><a href="#n"><b>N</b>Status codes</a><a href="#o"><b>O</b>Best practices</a><a href="#p"><b>P</b>Exception Handler</a><a href="#sum"><b>★</b>สรุป</a></div></nav>
+<main><section class="part" id="a"><div class="ph"><span class="tag">Part A</span><h2>ภาพรวม Input Validation</h2><span class="src">slide 1–2</span></div><p class="lead"><strong>Input Validation</strong> คือด่านตรวจข้อมูลที่ client ส่งเข้ามา ก่อนถึง controller และ Prisma บทนี้อธิบายว่าทำไมต้อง validate ที่ backend, ใช้ไลบรารี <strong>Zod</strong> อย่างไร (schema, parse/safeParse, coerce, refine, strictObject) แล้วรวมเป็น <strong>validate middleware</strong> พร้อม <strong>status code</strong> ที่เป็นสัญญากับ client ทั้งหมดนี้ออกทั้ง MCQ และ <strong>ภาคปฏิบัติ</strong> (คู่กับ Exception Handler ใน Part P)</p><h3>Unit Objectives<span class="src">slide 2</span></h3><ul><li>Explain the importance of input validation</li><li>Describe how <strong>Zod</strong> works as a validation library</li><li>Implement Joi schemas for validating API requests</li><li>Integrate validation module into Express.js routes</li></ul><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>Objective ข้อ 3 เขียนว่า "Implement <strong>Joi</strong> schemas" แต่เนื้อหาและโค้ดทั้งชุดใช้ <strong>Zod</strong> (Project Template ก็มี Zod) น่าจะหลงมาจากเวอร์ชันเก่า ให้ยึด Zod</div></div></section><section class="part" id="b"><div class="ph"><span class="tag">Part B</span><h2>What is Input Validation? · ทำไมสำคัญ</h2><span class="src">slide 3–4</span></div><ul><li>Checking if the data sent to your API is correct (ข้อมูลที่ส่งมาถูกต้องไหม)</li><li>Makes sure <strong>required fields</strong> are filled (field บังคับต้องมี)</li><li>Checks if the <strong>format, range</strong> of the data is right: email address, ip-address, phone number · date before/after, range of age, sex/gender</li><li>Protects your system from bad or harmful data: <strong>data constraint</strong>, <strong>invalid field</strong></li></ul><div class="card"><div class="card-h"><span class="t">ตัวอย่างการตรวจ</span><span class="d">ตัวอย่างสมมติ · แดง = ไม่ผ่าน</span></div><div class="tw"><table class="rel"><thead><tr><th>field</th><th>กฎ</th><th>ค่าที่ส่งมา</th><th>ผล</th></tr></thead><tbody><tr class=""><td class="">email</td><td class="">required + format email</td><td class="bad">&quot;somchai.gmail.com&quot;</td><td class="bad">format ผิด</td></tr><tr class=""><td class="">age</td><td class="">range 0–120</td><td class="bad">-5</td><td class="bad">นอกช่วง</td></tr><tr class=""><td class="">startDate / endDate</td><td class="">end ต้องหลัง start</td><td class="bad">2026-03-01 / 2026-02-01</td><td class="bad">date before/after ผิด</td></tr><tr class=""><td class="">name</td><td class="">required</td><td class="null ">NULL</td><td class="bad">ขาด field บังคับ</td></tr><tr class="ok"><td class="">phone</td><td class="">เบอร์ 10 หลัก</td><td class="">&quot;0812345678&quot;</td><td class="">ผ่าน</td></tr></tbody></table></div></div><h3>Why is Input Validation Important?<span class="src">slide 4</span></h3><ul><li>Prevents application errors</li><li>Enhances security (avoids <strong>injection attacks</strong>)</li><li>Improves API reliability and client trust</li><li>Gives helpful error messages to users</li><li>Protects <strong>database integrity</strong></li></ul><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>คำถามในสไลด์</th><th>คำตอบ</th></tr></thead><tbody><tr class=""><td><strong>Validate at FE vs Validate at BE?</strong></td><td>ทำ <strong>ทั้งสองฝั่ง</strong> แต่หน้าที่ต่างกัน · FE: เพื่อ UX แจ้งผู้ใช้ทันที ไม่ต้องรอ server · BE: <strong>บังคับต้องมี</strong> เพราะ client ข้ามได้เสมอ (ยิง Postman/curl ตรง ๆ, ปิด JavaScript) ข้อมูลจาก client จึงเป็น <em>untrusted</em> · ถ้าต้องเลือกอย่างเดียว ต้องเป็น BE</td></tr></tbody></table></div></div><p class="note">คำอธิบายเพิ่มจากคำถามในสไลด์ (สไลด์ไม่ได้เฉลย)</p></section><section class="part" id="c"><div class="ph"><span class="tag">Part C</span><h2>The Problem We Have Today</h2><span class="src">slide 5</span></div><div class="q"><div class="en">Prisma Alone Isn&#x27;t Enough for Validation</div><div class="th">มี Prisma อย่างเดียว <strong>ไม่พอ</strong> สำหรับ validation</div></div><ul><li>เรามี <code>schema.prisma</code> ที่ให้ TypeScript types แต่ <strong>TypeScript disappears at runtime!</strong> (type หายไปตอนรันจริง ตรวจข้อมูลจริงไม่ได้)</li><li>ใน Express, <code>req.body</code>, <code>req.query</code>, <code>req.params</code> คือ <strong>untrusted</strong> user inputs</li></ul><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>#</th><th>ถ้าไม่มี Input Validation (ตามสไลด์)</th><th>ตัวอย่าง</th><th>แก้ด้วย Zod (ส่วนเสริม)</th></tr></thead><tbody><tr class=""><td>1</td><td>Cryptic Prisma <strong>500</strong> errors (เช่น <code>PrismaClientValidationError</code>) หลุดถึงผู้ใช้</td><td>ส่ง <code>price: "abc"</code> → Prisma โยน error → client ได้ 500 ข้อความงง ๆ</td><td>ตีกลับ 422 พร้อมบอก field ที่ผิด</td></tr><tr class=""><td>2</td><td>Messy <code>if (!req.body.email)</code> checks <strong>scattered</strong> inside your controllers</td><td>if กระจายทุก route ซ้ำ ๆ</td><td>schema เดียว ใช้ซ้ำผ่าน middleware</td></tr><tr class=""><td>3</td><td>Invalid business data <strong>sneaks</strong> into your DB</td><td>string ว่าง <code>""</code>, email ผิด, อายุติดลบ</td><td><code>.trim().min(1)</code>, <code>.email()</code>, <code>.positive()</code></td></tr><tr class=""><td>4</td><td><code>req.query.page</code> arrives as a <strong>string</strong> ("1"), breaking Prisma's skip / take which require number</td><td><code>take: "10"</code> → Prisma error</td><td><code>z.coerce.number()</code></td></tr></tbody></table></div></div><div class="card"><div class="card-h"><span class="t">req.query จริง ๆ ที่ Express ได้</span><span class="d">ตัวอย่างสมมติ: GET /products?page=2&limit=10</span></div><div class="tw"><table class="rel"><thead><tr><th>key</th><th>ค่าที่ได้</th><th>ชนิด</th><th>Prisma ต้องการ</th></tr></thead><tbody><tr class=""><td class="">page</td><td class="">&quot;2&quot;</td><td class="bad">string</td><td class="">number</td></tr><tr class=""><td class="">limit</td><td class="">&quot;10&quot;</td><td class="bad">string</td><td class="">number (take)</td></tr></tbody></table></div></div><p class="note">query string และ params เป็น string <strong>เสมอ</strong> นี่คือเหตุผลของ <code>z.coerce</code> ใน Part J</p></section><section class="part" id="d"><div class="ph"><span class="tag">Part D</span><h2>Express Request Lifecycle & Manual Validation</h2><span class="src">slide 6</span></div><div class="flow"><span class="b ">Request</span><span class="a">→</span><span class="b hot">Middleware<small>Auth, Validation, …</small></span><span class="a">→</span><span class="b ">Controller</span><span class="a">→</span><span class="b ">…</span><span class="a">→</span><span class="b ">Response</span></div><p class="note">สไลด์ชี้ว่า middleware ตรงนี้ <strong>rejects bad data w/ 400</strong> (ส่วน Part L ใช้ 422 ดูคำอธิบายใน Part N)</p><div class="codebox"><div class="bar"><span>Manual Validation Example · slide 6</span><button type="button">Copy</button></div><pre><code>app.post(&#x27;/user&#x27;, (req, res, next) =&gt; {
+   const { name, email } = req.body;
+   if (!name || !email.includes(&#x27;@&#x27;)) {
+      next(new Error(&#x27;Invalid input&#x27;));
+   }
+   next();
+});</code></pre></div><div class="fix"><span class="lb">ข้อสังเกตจากโค้ดในสไลด์</span><div>ในตัวอย่างนี้ไม่มี <code>return</code> หน้า <code>next(new Error(...))</code> ทำให้ข้อมูลผิดจะเรียก <code>next</code> <strong>สองครั้ง</strong> (ไป error handler แล้วยังไหลต่อ) ควรเป็น <code>return next(new Error(...))</code> · และถ้าไม่ส่ง email มาเลย <code>email.includes</code> จะพังเป็น TypeError ปัญหาแบบนี้คือเหตุผลที่ควรใช้ไลบรารี</div></div><div class="q"><div class="en">OWASP : (Open Web Application Security Project) -&gt; Open Worldwide Application Security Project</div><div class="th"><strong>OWASP</strong> เปลี่ยนชื่อเต็มจาก Open <em>Web</em> Application Security Project เป็น Open <em>Worldwide</em> Application Security Project (องค์กรด้านความปลอดภัยเว็บ)</div></div></section><section class="part" id="e"><div class="ph"><span class="tag">Part E</span><h2>Express: Middleware Validators</h2><span class="src">slide 7</span></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>ไลบรารี</th><th>แบบ</th><th>จุดเด่น (ตามสไลด์)</th></tr></thead><tbody><tr class=""><td><strong>Joi</strong></td><td>Schema-based</td><td>Powerful declarative schema validation by <strong>Hapi team</strong></td></tr><tr class=""><td><strong>express-validator</strong></td><td>Middleware-based</td><td>ใช้ <strong>validator.js</strong> ข้างใน ผูกกับ Express routes แน่น</td></tr><tr class=""><td><strong>Yup</strong></td><td>Schema-based</td><td>Inspired by Joi นิยมใช้ฝั่ง front-end (React, Formik)</td></tr><tr class="ok"><td><strong>Zod</strong> ← ใช้ในวิชา</td><td>Schema-based + <strong>TypeScript native</strong></td><td>Type-safe runtime validation and <strong>type inference</strong></td></tr><tr class=""><td><strong>Valibot</strong></td><td>Schema-based</td><td>Similar with Zod (<strong>Lightweight</strong>)</td></tr></tbody></table></div></div><p class="note">จุดออกสอบง่าย: ตัวไหน "middleware-based" (express-validator) ตัวไหนมาจาก Hapi (Joi) ตัวไหนใช้กับ Formik (Yup) ตัวไหนเบา (Valibot)</p></section><section class="part" id="f"><div class="ph"><span class="tag">Part F</span><h2>Getting Started with Zod · parse vs safeParse</h2><span class="src">slide 8–10</span></div><p>ติดตั้ง: <code>npm install zod</code> · ขั้นตอน: <strong>1.</strong> Define a Schema → <strong>2.</strong> Parse / Validate data → <strong>3.</strong> Infer the TypeScript type (optional, ใช้ใน TypeScript Project — สไลด์ทำเป็นสีจาง)</p><div class="codebox"><div class="bar"><span>slide 8</span><button type="button">Copy</button></div><pre><code>import { z } from &#x27;zod&#x27;;
+
+<span class="c">// 1. Define schema</span>
+const emailSchema = z.string().email();
+
+<span class="c">// 2. Validate</span>
+emailSchema.parse(&quot;test@example.com&quot;);
+emailSchema.parse(&quot;not-an-email&quot;);</code></pre></div><div class="card"><div class="card-h"><span class="t">ผลของ emailSchema.parse()</span><span class="d">คำอธิบายเพิ่มจากโค้ดในสไลด์</span></div><div class="tw"><table class="rel"><thead><tr><th>input</th><th>ผล</th></tr></thead><tbody><tr class="ok"><td class="">&quot;test@example.com&quot;</td><td class="">คืนค่า &quot;test@example.com&quot;</td></tr><tr class="bad"><td class="">&quot;not-an-email&quot;</td><td class="">throw ZodError</td></tr></tbody></table></div></div><h3>Two Ways to Validate<span class="src">slide 9</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th></th><th><code>.parse(data)</code></th><th><code>.safeParse(data)</code></th></tr></thead><tbody><tr class=""><td>ข้อมูลผิด</td><td><strong>Throws</strong> an error</td><td><strong>NEVER</strong> throws</td></tr><tr class=""><td>คืนค่า</td><td>ข้อมูลที่ผ่านแล้ว</td><td><code>{ success: true, data: ... }</code> หรือ <code>{ success: false, error: ... }</code></td></tr><tr class=""><td>เหมาะกับ</td><td>ใช้ใน <code>try / catch</code></td><td>เช็ก <code>if (result.success)</code> (ใช้ใน validate middleware)</td></tr></tbody></table></div></div><h3>Zod separates input from parsed output<span class="src">slide 10</span></h3><ul><li>safeParse returns success or <strong>structured issues</strong></li><li>The application continues with <code>result.data</code> (ใช้ข้อมูลที่ parse แล้ว ไม่ใช้ input ดิบ)</li></ul><div class="codebox"><div class="bar"><span>slide 10</span><button type="button">Copy</button></div><pre><code>import { z } from &#x27;zod&#x27;;
+const title = z.string()<span class="hl">.trim()</span>.min(1).max(120);
+const result = title.safeParse(&#x27;    Workbook   &#x27;);
+if (result.success) {
+    console.log(result.data); <span class="c">// &#x27;Workbook&#x27;</span>
+}</code></pre></div><div class="card"><div class="card-h"><span class="t">title.safeParse(input)</span><span class="d">แถวแรกจากสไลด์ · แถวอื่นตัวอย่างสมมติ</span></div><div class="tw"><table class="rel"><thead><tr><th>input</th><th>หลัง trim</th><th>success</th><th>result.data / issue</th></tr></thead><tbody><tr class="ok"><td class="">&#x27;    Workbook   &#x27;</td><td class="">&#x27;Workbook&#x27;</td><td class="">true</td><td class="">&#x27;Workbook&#x27;</td></tr><tr class="bad"><td class="">&#x27;      &#x27;</td><td class="">&#x27;&#x27;</td><td class="">false</td><td class="">too_small (min 1)</td></tr><tr class="bad"><td class="">ข้อความยาว 130 ตัว</td><td class="">130 ตัว</td><td class="">false</td><td class="">too_big (max 120)</td></tr><tr class="bad"><td class="">42 (number)</td><td class="">—</td><td class="">false</td><td class="">invalid_type (ต้องเป็น string)</td></tr></tbody></table></div></div><p class="note">trim ทำ <strong>ก่อน</strong> min/max ตามลำดับที่ต่อ method · output (data) ต่างจาก input</p></section><section class="part" id="g"><div class="ph"><span class="tag">Part G</span><h2>A reusable schema (เทียบกับ Prisma model)</h2><span class="src">slide 11</span></div><div class="grid2"><div class="codebox"><div class="bar"><span>user-schema · slide 11</span><button type="button">Copy</button></div><pre><code>import { z } from &#x27;zod&#x27;;
+export const createUserSchema = z.object( {
+      email: z.string().email(&quot;Invalid email format&quot;),
+      name: z.string().min(2,
+        &quot;Name must be at least 2 characters&quot;),
+      age: z.number().int().positive().optional(),
+      role: z.enum([&quot;USER&quot;, &quot;ADMIN&quot;]).default(&quot;USER&quot;),
+});
+
+<span class="c">// Auto-generate TypeScript type! No manual `interface` needed:</span>
+export type CreateUserInput = z.infer&lt;typeof createUserSchema&gt;;</code></pre></div><div class="codebox"><div class="bar"><span>schema.prisma · slide 11</span><button type="button">Copy</button></div><pre><code>model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String
+  age       Int?
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+}</code></pre></div></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Prisma field</th><th>Zod rule</th><th>ทำไม</th></tr></thead><tbody><tr class=""><td><code>id Int @id @default(autoincrement())</code></td><td>— (ไม่อยู่ใน schema)</td><td>DB สร้างเอง client ไม่ควรส่งมา</td></tr><tr class=""><td><code>email String @unique</code></td><td><code>z.string().email("Invalid email format")</code></td><td>ตรวจ format · ส่วน "ห้ามซ้ำ" ต้องดูที่ DB (409)</td></tr><tr class=""><td><code>name String</code></td><td><code>z.string().min(2, "...")</code></td><td>กฎธุรกิจที่ Prisma ไม่มี</td></tr><tr class=""><td><code>age Int?</code></td><td><code>z.number().int().positive().optional()</code></td><td><code>?</code> → ส่งหรือไม่ส่งก็ได้</td></tr><tr class=""><td><code>role Role @default(USER)</code></td><td><code>z.enum(["USER","ADMIN"]).default("USER")</code></td><td>enum + ค่า default</td></tr><tr class=""><td><code>createdAt @default(now())</code></td><td>—</td><td>DB เติมเอง</td></tr></tbody></table></div></div><div class="pair"><div><div class="card"><div class="card-h"><span class="t">input (req.body)</span><span class="d">ตัวอย่างสมมติ · แดง = ไม่ผ่าน</span></div><div class="tw"><table class="rel"><thead><tr><th>email</th><th>name</th><th>age</th><th>role</th></tr></thead><tbody><tr class="ok"><td class="">a@b.com</td><td class="">Somchai</td><td class="">20</td><td class="null ">NULL</td></tr><tr class="bad"><td class="bad">a.b.com</td><td class="">S</td><td class="bad">-3</td><td class="">USER</td></tr><tr class="bad"><td class="">c@d.com</td><td class="">Mali</td><td class="">25</td><td class="bad">GUEST</td></tr></tbody></table></div></div></div><div class="arw">→</div><div><div class="card"><div class="card-h"><span class="t">result.data (แถวที่ผ่าน)</span><span class="d">default ถูกเติม</span></div><div class="tw"><table class="rel"><thead><tr><th>email</th><th>name</th><th>age</th><th>role</th></tr></thead><tbody><tr class=""><td class="">a@b.com</td><td class="">Somchai</td><td class=" n">20</td><td class="fill">USER</td></tr></tbody></table></div></div></div></div><p class="note">แถว 2 มี issue 3 ข้อ (email, name สั้นกว่า 2, age ไม่ positive) · แถว 3 role ไม่อยู่ใน enum · เหลือง = ค่า default ที่ Zod เติมให้ · ช่องลายเส้น = ไม่ได้ส่ง field มา</p><div class="q"><div class="en">Single Source of Truth: Use z.infer&lt;typeof schema&gt; instead of writing duplicate TypeScript interfaces.</div><div class="th"><code>z.infer</code> สร้าง TypeScript type จาก schema อัตโนมัติ ไม่ต้องเขียน interface ซ้ำ (ใช้ในโปรเจกต์ TypeScript)</div></div></section><section class="part" id="h"><div class="ph"><span class="tag">Part H</span><h2>z.object() vs z.strictObject()</h2><span class="src">slide 12</span></div><div class="q"><div class="en">Both validate declared fields. They handle unknown fields differently.</div><div class="th">ทั้งคู่ตรวจ field ที่ประกาศไว้เหมือนกัน ต่างกันที่การจัดการ <strong>field แปลกปลอม (unknown)</strong></div></div><div class="card"><div class="card-h"><span class="t">incoming data</span><span class="d">ข้อมูลจากสไลด์ 12 · schema fields: { name: z.string() }</span></div><div class="tw"><table class="rel"><thead><tr><th>name</th><th>isAdmin</th></tr></thead><tbody><tr class=""><td class="">&quot;Samsung&quot;</td><td class="bad">true</td></tr></tbody></table></div></div><div class="pair"><div><div class="card"><div class="card-h"><span class="t">z.object({ name: z.string() })</span><span class="d">Validation succeeds</span></div><div class="tw"><table class="rel"><thead><tr><th>name</th></tr></thead><tbody><tr class="ok"><td class="">&quot;Samsung&quot;</td></tr></tbody></table></div></div><p class="note">Removes unknown fields from the parsed output → <code>{ name: "Samsung" }</code></p></div><div class="arw">vs</div><div><div class="card"><div class="card-h"><span class="t">z.strictObject({ name: z.string() })</span><span class="d">Validation fails</span></div><div class="tw"><table class="rel"><thead><tr><th>issue</th></tr></thead><tbody><tr class="bad"><td class="">Rejects the unknown field: &quot;isAdmin&quot;</td></tr></tbody></table></div></div><p class="note">ตอบ 422 กลับไป</p></div></div><div class="extra"><span class="lb">ส่วนเสริม</span><p>ทำไมสำคัญ: ถ้าใช้ input ดิบ client อาจแอบส่ง <code>isAdmin: true</code> หรือ <code>id</code> เข้าไปใน <code>prisma.create({ data })</code> ได้ (mass assignment) <code>z.object</code> ตัดทิ้งเงียบ ๆ ส่วน <code>z.strictObject</code> แจ้ง error ชัด ๆ ซึ่งตรงกับ policy "Reject unknown keys on write endpoints" ในสไลด์ 21 · <code>z.strictObject</code> เป็น API ของ Zod 4 (Zod 3 ใช้ <code>z.object({...}).strict()</code>)</p></div></section><section class="part" id="i"><div class="ph"><span class="tag">Part I</span><h2>Useful Built-in Validations & Modifiers</h2><span class="src">slide 13</span></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>กลุ่ม</th><th>ตัวอย่าง</th><th>ความหมาย</th></tr></thead><tbody><tr class=""><td>Strings</td><td><code>z.string().min(3).max(50)</code></td><td>ความยาว 3–50</td></tr><tr class=""><td></td><td><code>z.string().email()</code> / <code>.url()</code> / <code>.uuid()</code></td><td>รูปแบบ email / URL / UUID</td></tr><tr class=""><td></td><td><code>z.string().trim()</code></td><td>Automatically removes whitespace!</td></tr><tr class=""><td></td><td><code>z.string().toLowerCase()</code></td><td>แปลงเป็นตัวพิมพ์เล็ก</td></tr><tr class=""><td>Numbers</td><td><code>z.number().int().positive()</code></td><td>จำนวนเต็มบวก (&gt; 0)</td></tr><tr class=""><td></td><td><code>z.number().min(0).max(100)</code></td><td>ช่วง 0–100</td></tr></tbody></table></div></div><h3>Optional vs Nullable (Crucial for Prisma!)</h3><div class="card"><div class="card-h"><span class="t">ค่าไหนผ่านบ้าง</span><span class="d">คำอธิบายเพิ่ม · ✓ = ผ่าน</span></div><div class="tw"><table class="rel"><thead><tr><th>schema</th><th>type (ตามสไลด์)</th><th>ไม่ส่ง (undefined)</th><th>null</th><th>&quot;abc&quot;</th></tr></thead><tbody><tr class=""><td class="">z.string()</td><td class="">string</td><td class="mk bad">✗</td><td class="mk bad">✗</td><td class="mk ok">✓</td></tr><tr class=""><td class="">z.string().optional()</td><td class="">string | undefined (Field can be omitted)</td><td class="mk ok">✓</td><td class="mk bad">✗</td><td class="mk ok">✓</td></tr><tr class=""><td class="">z.string().nullable()</td><td class="">string | null (Matches Prisma&#x27;s String?)</td><td class="mk bad">✗</td><td class="mk ok">✓</td><td class="mk ok">✓</td></tr><tr class=""><td class="">z.string().nullish()</td><td class="">string | null | undefined</td><td class="mk ok">✓</td><td class="mk ok">✓</td><td class="mk ok">✓</td></tr></tbody></table></div></div><p class="note">จำง่าย: optional = "ไม่ส่งก็ได้" · nullable = "ส่ง null ได้" (เหมือน <code>String?</code> ใน Prisma) · nullish = ได้ทั้งคู่</p><div class="extra"><span class="lb">ส่วนเสริม</span><p>ใน Zod 4 มีรูปแบบใหม่ <code>z.email()</code>, <code>z.url()</code>, <code>z.uuid()</code> และ <code>z.iso.datetime()</code> (แบบที่สไลด์ 15 ใช้) ส่วน <code>z.string().email()</code> ยังใช้ได้แต่ถูกระบุว่า deprecated ถ้า template เป็น Zod 4 เขียนได้ทั้งสองแบบ</p></div></section><section class="part" id="j"><div class="ph"><span class="tag">Part J</span><h2>Handling URL Params & Query Strings with z.coerce</h2><span class="src">slide 14</span></div><ul><li><strong>The Express Problem:</strong> <code>req.params.id</code> และ <code>req.query.limit</code> เป็น <strong>string เสมอ</strong> (เช่น <code>"42"</code>) แต่ Prisma ต้องการ number ใน <code>where: { id: 42 }</code> หรือ <code>take: 10</code></li><li><strong>The Zod Solution:</strong> <code>z.coerce</code> แปลงชนิดก่อนตรวจ</li></ul><div class="codebox"><div class="bar"><span>slide 14</span><button type="button">Copy</button></div><pre><code>const paginationSchema = z.object( {
+      page: <span class="hl">z.coerce.number()</span>.int().min(1).default(1),
+      limit: <span class="hl">z.coerce.number()</span>.int().min(1).max(100).default(10),
+});
+<span class="c">// Input from Express req.query: { page: &quot;2&quot;, limit: &quot;20&quot; }</span>
+<span class="c">// Output from Zod: { page: 2, limit: 20 } (Actual numbers!)</span></code></pre></div><div class="card"><div class="card-h"><span class="t">paginationSchema.safeParse(req.query)</span><span class="d">แถวแรกจากสไลด์ · แถวอื่นคำอธิบายเพิ่ม</span></div><div class="tw"><table class="rel"><thead><tr><th>req.query</th><th>result.data / issue</th></tr></thead><tbody><tr class="ok"><td class="">{ page: &quot;2&quot;, limit: &quot;20&quot; }</td><td class="">{ page: 2, limit: 20 }</td></tr><tr class="ok"><td class="">{ }</td><td class="fill">{ page: 1, limit: 10 }</td></tr><tr class="bad"><td class="">{ page: &quot;0&quot; }</td><td class="">page: too_small (min 1)</td></tr><tr class="bad"><td class="">{ limit: &quot;500&quot; }</td><td class="">limit: too_big (max 100)</td></tr><tr class="bad"><td class="">{ page: &quot;abc&quot; }</td><td class="">page: ไม่ใช่ตัวเลข (NaN)</td></tr><tr class="bad"><td class="">{ page: &quot;1.5&quot; }</td><td class="">page: ต้องเป็น int</td></tr></tbody></table></div></div><p class="note">เหลือง = default ถูกใช้เมื่อไม่ส่งมา · เกณฑ์ max(100) คือ "Set upper bounds for … pagination" ในสไลด์ 21</p><div class="codebox"><div class="bar"><span>schemas/common-schema.js (ส่วนเสริม · สไลด์ 17 import ชื่อนี้แต่ไม่ได้แสดงโค้ด)</span><button type="button">Copy</button></div><pre><code>export const idParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+<span class="c">// req.params { id: &quot;7&quot; } → { id: 7 }</span></code></pre></div><div class="extra"><span class="lb">ส่วนเสริม</span><p>ระวัง: <code>z.coerce.number()</code> แปลงด้วย <code>Number()</code> ดังนั้น <code>""</code> → <code>0</code> และ <code>true</code> → <code>1</code> ให้มี <code>.min()</code>/<code>.positive()</code> กำกับเสมอ · ใช้ coerce กับ <strong>params/query</strong> แต่ใน body ให้ "Require JSON numbers for numeric body fields" (สไลด์ 21) คือใช้ <code>z.number()</code> ธรรมดา</p></div></section><section class="part" id="k"><div class="ph"><span class="tag">Part K</span><h2>Zod .refine(): Custom Validation Rules</h2><span class="src">slide 15</span></div><div class="q"><div class="en">Add a rule that built-in validators cannot express directly. Return true to pass, or false to produce a validation issue.</div><div class="th">ใช้ <code>.refine()</code> เมื่อกฎที่ต้องการไม่มีใน built-in (เช่น เทียบสอง field) · คืน <code>true</code> = ผ่าน, <code>false</code> = เกิด issue</div></div><div class="codebox"><div class="bar"><span>slide 15</span><button type="button">Copy</button></div><pre><code>const promotion = z.strictObject({
+  start: z.iso.datetime(),
+  end: z.iso.datetime(),
+})<span class="hl">.refine(</span>
+  value =&gt; Date.parse(value.end) &gt; Date.parse(value.start),
+  { path: [&#x27;end&#x27;], message: &#x27;End must follow start&#x27; }
+);</code></pre></div><div class="card"><div class="card-h"><span class="t">promotion.safeParse(input)</span><span class="d">คำอธิบายเพิ่ม · ตัวอย่างสมมติ</span></div><div class="tw"><table class="rel"><thead><tr><th>start</th><th>end</th><th>ผล</th></tr></thead><tbody><tr class="ok"><td class="">2026-12-01T00:00:00Z</td><td class="">2026-12-31T23:59:59Z</td><td class="">ผ่าน</td></tr><tr class="bad"><td class="">2026-12-31T00:00:00Z</td><td class="bad">2026-12-01T00:00:00Z</td><td class="">issue ที่ path &#x27;end&#x27;: End must follow start</td></tr><tr class="bad"><td class="bad">31/12/2026</td><td class="">2027-01-01T00:00:00Z</td><td class="">start ไม่ใช่ ISO datetime (ตกตั้งแต่ขั้น object)</td></tr></tbody></table></div></div><p class="note"><code>path: ['end']</code> ทำให้ error ไปติดที่ field end (client รู้ว่าต้องแก้ช่องไหน) · refine ทำงานหลังจาก field แต่ละตัวผ่านแล้ว</p></section><section class="part" id="l"><div class="ph"><span class="tag">Part L</span><h2>The middleware: one parsing step</h2><span class="src">slide 16</span></div><div class="codebox"><div class="bar"><span>src/middlewares/validate.js · slide 16</span><button type="button">Copy</button></div><pre><code>export const validate = locations =&gt; async (req, res, next) =&gt; {
+  const schema = z.object(locations);
+  const result = await schema.safeParseAsync({
+    body: req.body, params: req.params, query: req.query,
+  });
+  if (!result.success) return res.<span class="hl">status(422)</span>.json({
+    error: { code: &#x27;VALIDATION_FAILED&#x27;,
+      issues: result.error.issues.map(i =&gt; ({
+        path: i.path.join(&#x27;.&#x27;), code: i.code, message: i.message,
+      })) },
+  });
+  <span class="hl">res.locals.input = result.data;</span>   <span class="c">// Store trusted output separately from the raw request.</span>
+  next();
+};</code></pre></div><div class="fix"><span class="lb">สไลด์พิมพ์ผิด / ไม่สอดคล้อง</span><div>สไลด์เขียน <code>const schema z.object(locations);</code> ขาดเครื่องหมาย <code>=</code> ที่ถูกคือ <code>const schema = z.object(locations);</code> (แก้ในโค้ดด้านบนแล้ว)</div></div><ol class="steps"><li><div><b><code>validate(locations)</code> รับ object แบบ <code>{ inputPart: zodSchema }</code></b>เช่น <code>{ body: schemaX }</code>, <code>{ params: schemaY }</code>, <code>{ query: schemaY }</code> แล้วคืน middleware (ฟังก์ชันซ้อนฟังก์ชัน)</div></li><li><div><b>รวมเป็น schema เดียว</b><code>z.object(locations)</code> แล้ว <code>safeParseAsync</code> กับ <code>{ body, params, query }</code> ทีเดียว ("one parsing step")</div></li><li><div><b>ไม่ผ่าน → 422</b>ตอบ <code>VALIDATION_FAILED</code> พร้อม issues ที่มี <code>path</code> (เช่น <code>body.email</code>), <code>code</code>, <code>message</code></div></li><li><div><b>ผ่าน → เก็บผลที่ parse แล้วใน <code>res.locals.input</code></b>แยกจาก <code>req</code> ดิบ แล้ว <code>next()</code></div></li></ol><div class="codebox"><div class="bar"><span>ตัวอย่าง response 422 (ตัวอย่างสมมติ)</span><button type="button">Copy</button></div><pre><code>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;VALIDATION_FAILED&quot;,
+    &quot;issues&quot;: [
+      { &quot;path&quot;: &quot;body.email&quot;, &quot;code&quot;: &quot;invalid_format&quot;, &quot;message&quot;: &quot;Invalid email format&quot; },
+      { &quot;path&quot;: &quot;body.name&quot;,  &quot;code&quot;: &quot;too_small&quot;,      &quot;message&quot;: &quot;Name must be at least 2 characters&quot; }
+    ]
+  }
+}</code></pre></div><p class="note">ค่า <code>code</code> ของแต่ละ issue มาจาก Zod เช่น <code>invalid_type</code>, <code>too_small</code>, <code>too_big</code>, <code>unrecognized_keys</code> (strictObject), <code>custom</code> (refine)</p></section><section class="part" id="m"><div class="ph"><span class="tag">Part M</span><h2>Integrated validate to controller (router)</h2><span class="src">slide 17</span></div><div class="codebox"><div class="bar"><span>product-routes · slide 17</span><button type="button">Copy</button></div><pre><code>import {productCreateSchema} from &#x27;../schemas/product-schema.js&#x27;;
+import {validate} from &#x27;../middlewares/validate.js&#x27;;
+import {idParamsSchema} from &#x27;../schemas/common-schema.js&#x27;;
+
+router.post(&quot;/&quot;, validate({body:productCreateSchema}),
+  async (req, res) =&gt; {
+    const object = <span class="hl">res.locals.input.body</span>;
+    :
+})
+
+router.put(&quot;/:id&quot;,validate({params:idParamsSchema,body:productCreateSchema}),
+  async (req, res) =&gt; {
+    const id = <span class="hl">res.locals.input.params.id</span>
+    const object = <span class="hl">res.locals.input.body</span>;
+    :
+})</code></pre></div><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>route</th><th>validate อะไร</th><th>อ่านค่าจาก</th></tr></thead><tbody><tr class=""><td>POST /</td><td>body</td><td><code>res.locals.input.body</code></td></tr><tr class=""><td>PUT /:id</td><td>params + body</td><td><code>res.locals.input.params.id</code> (เป็น number แล้ว) + <code>res.locals.input.body</code></td></tr><tr class=""><td>GET / (ส่วนเสริม)</td><td>query</td><td><code>res.locals.input.query</code> (page/limit เป็น number)</td></tr></tbody></table></div></div><p class="note">ใน handler ห้ามกลับไปใช้ <code>req.body</code> / <code>req.params</code> ดิบ ให้อ่านจาก <code>res.locals.input</code> เท่านั้น</p></section><section class="part" id="n"><div class="ph"><span class="tag">Part N</span><h2>Status codes form a stable error contract</h2><span class="src">slide 18</span></div><div class="card"><div class="card-h"><span class="t">status code → ความหมาย</span><span class="d">ข้อมูลจากสไลด์ 18 · คอลัมน์ขวาเป็นคำอธิบายเพิ่ม</span></div><div class="tw"><table class="rel"><thead><tr><th>code</th><th>เมื่อไร (ตามสไลด์)</th><th>ตัวอย่าง / ใครตีกลับ</th></tr></thead><tbody><tr class=""><td class="fill">400</td><td class="">malformed JSON</td><td class="">body เป็น &lt;code&gt;{&quot;name&quot;: &quot;A&quot;,}&lt;/code&gt; → &lt;code&gt;express.json()&lt;/code&gt; parse ไม่ได้</td></tr><tr class=""><td class=" n">413</td><td class="">request body exceeds the configured limit</td><td class="">body ใหญ่เกิน &lt;code&gt;express.json({ limit })&lt;/code&gt;</td></tr><tr class=""><td class=" n">415</td><td class="">unsupported request media type</td><td class="">ส่ง Content-Type ที่ API ไม่รับ เช่น text/plain</td></tr><tr class=""><td class="fill">422</td><td class="">well-formed JSON fails the input contract</td><td class="">JSON ถูกรูปแบบ แต่ไม่ผ่าน Zod schema (validate middleware)</td></tr><tr class=""><td class=" n">409</td><td class="">unique SKU conflicts with stored state</td><td class="">SKU ซ้ำใน DB (Prisma &lt;code&gt;P2002&lt;/code&gt;)</td></tr><tr class=""><td class=" n">404</td><td class="">target resource is absent</td><td class="">ไม่พบ id (findUnique ได้ null / Prisma &lt;code&gt;P2025&lt;/code&gt;)</td></tr><tr class=""><td class=" n">500</td><td class="">unexpected failure with no internal details</td><td class="">bug หรือ error ที่ไม่ได้คาดไว้ · ห้ามส่ง stack/ข้อความภายในให้ client</td></tr></tbody></table></div></div><div class="q"><div class="en">Using 400 for schema failures is also a valid documented API policy.</div><div class="th">ใช้ <strong>400</strong> กับ schema ที่ไม่ผ่านก็ได้ ถ้าเขียนเป็น policy ไว้ชัดเจน (ตรงกับสไลด์ 6 ที่เขียนว่า reject w/ 400) · ในข้อสอบ ถ้าถามตามโค้ด validate.js ให้ตอบ <strong>422</strong></div></div><div class="flow"><span class="b ">parse JSON ได้ไหม?<small>ไม่ได้ → 400</small></span><span class="a">→</span><span class="b ">ผ่าน schema ไหม?<small>ไม่ผ่าน → 422</small></span><span class="a">→</span><span class="b ">มีข้อมูลนั้นไหม?<small>ไม่มี → 404</small></span><span class="a">→</span><span class="b ">ชนกับข้อมูลเดิมไหม?<small>ซ้ำ → 409</small></span><span class="a">→</span><span class="b hot">สำเร็จ<small>200 / 201</small></span></div><p class="note">ลำดับการตัดสินใจ (คำอธิบายเพิ่ม): 400/413/415 เกิดก่อนถึง Zod, 422 ที่ validate, 404/409 ที่ service ตอนคุย DB</p></section><section class="part" id="o"><div class="ph"><span class="tag">Part O</span><h2>Summary & Best Practices · Input policy</h2><span class="src">slide 19–21</span></div><ol class="steps"><li><div><b>Validate at the Boundary</b>ตรวจ <code>body</code>, <code>params</code>, <code>query</code> ใน <strong>middleware ก่อน</strong> ถึง controller หรือ Prisma</div></li><li><div><b>Single Source of Truth</b>ใช้ <code>z.infer&lt;typeof schema&gt;</code> แทนการเขียน TypeScript interface ซ้ำ (สไลด์ทำเป็นสีจาง)</div></li><li><div><b>Store validated input separately</b>ส่งผลที่ parse แล้ว (<code>result.data</code>) ผ่าน <code>res.locals</code> หรือ <code>request.validated</code></div></li></ol><h3>An input decision needs a policy<span class="src">slide 21</span></h3><div class="card"><div class="tw"><table class="cmp stack"><thead><tr><th>Policy (ตามสไลด์)</th><th>เขียนด้วย Zod (ส่วนเสริม)</th></tr></thead><tbody><tr class=""><td>Reject unknown keys on write endpoints.</td><td><code>z.strictObject({...})</code> สำหรับ POST/PUT</td></tr><tr class=""><td>Require JSON numbers for numeric body fields.</td><td>body ใช้ <code>z.number()</code> (ไม่ใช้ coerce) → <code>"100"</code> ไม่ผ่าน</td></tr><tr class=""><td>Trim titles before checking length.</td><td><code>z.string().trim().min(1).max(120)</code></td></tr><tr class=""><td>Use a restricted SKU alphabet and case policy.</td><td><code>z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/)</code></td></tr><tr class=""><td>Set upper bounds for strings, arrays, and pagination.</td><td><code>.max(120)</code>, <code>z.array(...).max(50)</code>, <code>limit ... .max(100)</code></td></tr></tbody></table></div></div><div class="codebox"><div class="bar"><span>schemas/product-schema.js (ส่วนเสริม · สไลด์ 17 import ชื่อนี้แต่ไม่ได้แสดงโค้ด)</span><button type="button">Copy</button></div><pre><code>export const productCreateSchema = z.strictObject({
+  sku:     z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/, &#x27;Invalid SKU&#x27;),
+  name:    z.string().trim().min(1).max(120),
+  price:   z.number().positive(),
+  color:   z.string().trim().max(30).nullable().optional(),
+  brandId: z.number().int().positive(),
+});</code></pre></div></section><section class="part" id="p"><div class="ph"><span class="tag">Part P</span><h2>Exception Handler (สำหรับภาคปฏิบัติ)</h2><span class="src">ไม่มีในสไลด์บทนี้</span></div><p>หัวข้อภาคปฏิบัติระบุ <strong>Exception Handler</strong> แต่สไลด์ทั้ง 4 บทแสดงแค่การ <code>import {AppError} from "../middlewares/error-handler.js"</code> และ <code>throw new AppError(404, ...)</code> (บท Filtering สไลด์ 15) ส่วนนี้จึงเป็นโครงที่ต่อจาก status code ในสไลด์ 18 ทั้งหมด ให้เทียบกับไฟล์จริงใน Project Template</p><div class="extra"><span class="lb">ส่วนเสริม · Exception Handler</span><div class="codebox"><div class="bar"><span>error-handler.js (ส่วนเสริม)</span><button type="button">Copy</button></div><pre><code><span class="c">// src/middlewares/error-handler.js</span>
+export class AppError extends Error {
+  constructor(status, message, code) {
+    super(message);
+    this.status = status;          <span class="c">// เช่น 404, 409</span>
+    this.code = code;
+  }
+}
+
+<span class="c">// error middleware ต้องมี 4 พารามิเตอร์ (err, req, res, next)</span>
+<span class="hl">export function errorHandler(err, req, res, next)</span> {
+  <span class="c">// 400 malformed JSON / 413 body ใหญ่เกิน (มาจาก express.json)</span>
+  if (err.type === &#x27;entity.parse.failed&#x27;) return res.status(400).json({ error: { code: &#x27;MALFORMED_JSON&#x27;, message: &#x27;Malformed JSON&#x27; } });
+  if (err.type === &#x27;entity.too.large&#x27;)    return res.status(413).json({ error: { code: &#x27;PAYLOAD_TOO_LARGE&#x27;, message: &#x27;Request body too large&#x27; } });
+
+  <span class="c">// error ที่เราโยนเอง</span>
+  if (err instanceof AppError) return res.status(err.status).json({ error: { code: err.code ?? &#x27;APP_ERROR&#x27;, message: err.message } });
+
+  <span class="c">// ZodError (ถ้ามีที่ไหนใช้ .parse แล้ว throw)</span>
+  if (err.name === &#x27;ZodError&#x27;) return res.status(422).json({ error: { code: &#x27;VALIDATION_FAILED&#x27;, issues: err.issues } });
+
+  <span class="c">// Prisma known errors</span>
+  if (err.code === &#x27;P2002&#x27;) return res.status(409).json({ error: { code: &#x27;CONFLICT&#x27;, message: &#x27;Unique value already exists&#x27; } });
+  if (err.code === &#x27;P2025&#x27;) return res.status(404).json({ error: { code: &#x27;NOT_FOUND&#x27;, message: &#x27;Record not found&#x27; } });
+  if (err.code === &#x27;P2003&#x27;) return res.status(409).json({ error: { code: &#x27;FK_CONSTRAINT&#x27;, message: &#x27;Related record constraint failed&#x27; } });
+
+  <span class="c">// อื่น ๆ: 500 ไม่บอกรายละเอียดภายใน</span>
+  console.error(err);
+  return res.status(500).json({ error: { code: &#x27;INTERNAL_ERROR&#x27;, message: &#x27;Unexpected error&#x27; } });
+}</code></pre></div><div class="codebox"><div class="bar"><span>app.js (ส่วนเสริม)</span><button type="button">Copy</button></div><pre><code>import express from &#x27;express&#x27;;
+import productRoutes from &#x27;./routes/product-routes.js&#x27;;
+import { AppError, errorHandler } from &#x27;./middlewares/error-handler.js&#x27;;
+
+const app = express();
+app.use(express.json({ limit: &#x27;100kb&#x27; }));          <span class="c">// 400 / 413 มาจากตรงนี้</span>
+app.set(&#x27;json replacer&#x27;, (k, v) =&gt; typeof v === &#x27;bigint&#x27; ? v.toString() : v);
+
+app.use(&#x27;/products&#x27;, productRoutes);
+
+<span class="c">// route ที่ไม่มี → 404</span>
+app.use((req, res, next) =&gt; next(new AppError(404, `Route ${req.originalUrl} not found`)));
+
+<span class="c">// error handler อยู่ท้ายสุดเสมอ</span>
+app.use(errorHandler);</code></pre></div><div class="card"><div class="card-h"><span class="t">error แต่ละแบบไปจบที่ไหน</span><span class="d">สรุปของส่วนเสริม</span></div><div class="tw"><table class="rel"><thead><tr><th>ต้นทาง</th><th>ตัวอย่าง</th><th>status</th></tr></thead><tbody><tr class=""><td class="">express.json()</td><td class="">JSON พัง / ใหญ่เกิน</td><td class="">400 / 413</td></tr><tr class=""><td class="">validate middleware</td><td class="">ไม่ผ่าน Zod (ตอบเองทันที)</td><td class="">422</td></tr><tr class=""><td class="">service: throw new AppError</td><td class="">findUnique ได้ null</td><td class="">404</td></tr><tr class=""><td class="">Prisma P2002</td><td class="">sku / name ซ้ำ (@unique)</td><td class="">409</td></tr><tr class=""><td class="">Prisma P2025</td><td class="">update/delete id ที่ไม่มี</td><td class="">404</td></tr><tr class=""><td class="">อย่างอื่น</td><td class="">bug</td><td class="">500</td></tr></tbody></table></div></div><ul><li>error middleware ต้องประกาศ <strong>4 พารามิเตอร์</strong> Express จึงรู้ว่าเป็น error handler และต้อง <code>app.use</code> <strong>หลัง</strong> routes ทั้งหมด</li><li>Express 5: async handler ที่ throw/reject จะถูกส่งต่อให้ error handler อัตโนมัติ · Express 4: ต้อง <code>try { … } catch (e) { next(e) }</code> ดูเวอร์ชันใน package.json ของ template</li><li>ถ้าอยากใช้ <code>instanceof</code> กับ Prisma: <code>import { Prisma } from '../generated/prisma/client.ts'</code> แล้วเช็ก <code>err instanceof Prisma.PrismaClientKnownRequestError</code></li></ul></div></section><section class="part" id="sum"><div class="ph"><span class="tag">สรุป</span><h2>ภาพรวมทั้งบท</h2></div><p>ข้อมูลจาก client (body/params/query) เป็น <strong>untrusted</strong> และ TypeScript ช่วยตอนรันไม่ได้ จึงต้องมีด่าน <strong>validate middleware</strong> ที่ใช้ <strong>Zod schema</strong>: <code>trim</code>/<code>min</code>/<code>max</code>/<code>email</code> สำหรับรูปแบบ, <code>coerce</code> แปลง string จาก query/params, <code>strictObject</code> ปฏิเสธ field แปลก, <code>refine</code> สำหรับกฎข้าม field → <code>safeParse</code> → ไม่ผ่านตอบ <strong>422</strong>, ผ่านเก็บ <code>res.locals.input</code> แล้ว controller/Prisma ใช้ข้อมูลที่สะอาดแล้ว ส่วน error ที่เหลือส่งต่อให้ error handler แปลงเป็น 400/404/409/500</p><div class="flow"><span class="b ">req</span><span class="a">→</span><span class="b hot">validate (Zod safeParse)<small>422</small></span><span class="a">→</span><span class="b ">controller</span><span class="a">→</span><span class="b ">service + Prisma<small>404 / 409</small></span><span class="a">→</span><span class="b red">errorHandler<small>400/413/500</small></span><span class="a">→</span><span class="b ">response</span></div><h3>ต้องจำสำหรับสอบ</h3><ul class="must"><li>Validation ตรวจ: required, format, range, protect from bad data · ช่วย security (injection), reliability, error message, DB integrity</li><li>Prisma อย่างเดียวไม่พอ: TypeScript หายตอน runtime · req.body/query/params untrusted · query/params เป็น string</li><li>Joi (Hapi) · express-validator (middleware-based, validator.js) · Yup (Formik) · Zod (TS native, type inference) · Valibot (lightweight)</li><li><code>.parse</code> throw · <code>.safeParse</code> ไม่ throw คืน <code>{ success, data | error }</code></li><li><code>z.object</code> ตัด unknown field ทิ้ง (ผ่าน) · <code>z.strictObject</code> ปฏิเสธ (ไม่ผ่าน)</li><li>optional = undefined ได้ · nullable = null ได้ (= Prisma <code>String?</code>) · nullish = ทั้งคู่</li><li><code>z.coerce.number()</code> แปลง "2" → 2 ใช้กับ params/query · <code>.default()</code> เติมค่าเมื่อไม่ส่ง</li><li><code>.refine(fn, { path, message })</code> คืน true = ผ่าน</li><li>validate middleware: <code>safeParseAsync</code> ทีเดียว → 422 <code>VALIDATION_FAILED</code> / <code>res.locals.input = result.data</code></li><li>400 malformed JSON · 413 too large · 415 media type · 422 schema fail · 409 unique conflict · 404 not found · 500 ไม่บอกรายละเอียดภายใน</li></ul><h3>Key Terms</h3><div class="terms"><div class="term"><b>Input Validation</b><span>ตรวจความถูกต้องของข้อมูลขาเข้า</span></div><div class="term"><b>untrusted input</b><span>ข้อมูลจาก client ที่เชื่อไม่ได้</span></div><div class="term"><b>schema</b><span>นิยามรูปแบบข้อมูลที่ยอมรับ</span></div><div class="term"><b>parse</b><span>ตรวจแล้ว throw ถ้าผิด</span></div><div class="term"><b>safeParse</b><span>ตรวจแล้วคืน success/error</span></div><div class="term"><b>coerce</b><span>บังคับแปลงชนิดก่อนตรวจ</span></div><div class="term"><b>refine</b><span>กฎ custom</span></div><div class="term"><b>strictObject</b><span>ปฏิเสธ unknown keys</span></div><div class="term"><b>optional</b><span>ไม่ส่งก็ได้</span></div><div class="term"><b>nullable</b><span>ส่ง null ได้</span></div><div class="term"><b>nullish</b><span>null หรือ undefined</span></div><div class="term"><b>z.infer</b><span>สร้าง TS type จาก schema</span></div><div class="term"><b>res.locals</b><span>ที่เก็บข้อมูลระหว่าง middleware</span></div><div class="term"><b>422</b><span>Unprocessable: ผ่าน JSON แต่ไม่ผ่าน schema</span></div><div class="term"><b>OWASP</b><span>Open Worldwide Application Security Project</span></div><div class="term"><b>AppError</b><span>error ที่มี status code</span></div></div></section></main>
+<footer><div class="in">อ้างอิง: <strong>11-INT161-Validation.pdf</strong> (INT161 Basic Backend Development · RESTful API Input Validation, 21 สไลด์) · ข้อมูลจากสไลด์: โค้ด Zod ทุกชิ้นที่มีป้าย slide, ตัวอย่าง "    Workbook   ", { name: "Samsung", isAdmin: true }, page/limit "2"/"20", ตาราง status code, policy · ตัวอย่างสมมติ: ตาราง input/ผลลัพธ์ส่วนใหญ่ และ JSON response 422 · กล่องเส้นประ = ส่วนเสริม (รวมทั้ง Part P Exception Handler)</div></footer>
+<script>{
+for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t.tHead&&t.tHead.rows[0].cells[i]?.textContent)||''}
+for(const b of document.querySelectorAll('.codebox button')){b.addEventListener('click',async()=>{const pre=b.closest('.codebox').querySelector('pre');try{await navigator.clipboard.writeText(pre.innerText);b.textContent='คัดลอกแล้ว'}catch(e){b.textContent='คัดลอกไม่ได้'}setTimeout(()=>b.textContent='Copy',1500)})}
+}</script>
+</body></html>
