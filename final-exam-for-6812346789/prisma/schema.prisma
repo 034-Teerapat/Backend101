@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model countries {
+  id        BigInt   @id @default(autoincrement())
+  code      String   @unique(map: "uq_countries_code") @db.Char(3)
+  name      String   @db.VarChar(100)
+  region    String   @db.VarChar(50)
+  isActive  Boolean  @default(true) @map("is_active")
+  hotels    hotels[]
+}
+
+model hotels {
+  id            BigInt    @id @default(autoincrement())
+  hotelCode     String    @unique(map: "uq_hotels_code") @map("hotel_code") @db.VarChar(20)
+  name          String    @db.VarChar(150)
+  city          String    @db.VarChar(100)
+  countryId     BigInt    @map("country_id")
+  starRating    Int       @map("star_rating")
+  pricePerNight Decimal   @map("price_per_night") @db.Decimal(10, 2)
+  totalRooms    Int       @default(0) @map("total_rooms")
+  openedDate    DateTime? @map("opened_date") @db.Date
+  isActive      Boolean   @default(true) @map("is_active")
+  country       countries @relation(fields: [countryId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_hotels_country")
+
+  @@index([countryId], map: "idx_hotels_country_id")
+}

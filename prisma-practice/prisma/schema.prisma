@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model brands {
+  id              BigInt     @id @default(autoincrement())
+  name            String     @unique(map: "name") @db.VarChar(100)
+  countryOfOrigin String     @map("country_of_origin") @db.VarChar(100)
+  website         String?    @db.VarChar(255)
+  isActive        Boolean    @default(true) @map("is_active")
+  // createdAt       DateTime?  @default(now()) @map("created_at") @db.Timestamp(0)
+  products        products[]
+}
+
+model products {
+  id            BigInt    @id @default(autoincrement())
+  sku           String    @unique(map: "sku") @db.VarChar(50)
+  name          String    @db.VarChar(150)
+  brandId       BigInt    @map("brand_id")
+  category      String    @db.VarChar(50)
+  price         Decimal   @db.Decimal(10, 2)
+  ramGb         Int       @map("ram_gb")
+  storageGb     Int       @map("storage_gb")
+  color         String    @db.VarChar(50)
+  stockQuantity Int       @default(0) @map("stock_quantity")
+  status        String    @default("AVAILABLE") @db.VarChar(30)
+  releaseDate   DateTime? @map("release_date") @db.Date
+  // created_at    DateTime? @default(now()) @db.Timestamp(0)
+  // updated_at    DateTime? @default(now()) @db.Timestamp(0)
+  brand         brands    @relation(fields: [brandId], references: [id], map: "fk_products_brand")
+
+  @@index([brandId], map: "idx_products_brand_id")
+  @@index([category], map: "idx_products_category")
+  @@index([price], map: "idx_products_price")
+  @@index([sku], map: "idx_products_sku")
+  @@index([status], map: "idx_products_status")
+}
